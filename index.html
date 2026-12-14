@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מחולל כרטיסים · לה ליגה 24/6</title>
+<style>
+@font-face{font-family:Rubik;font-weight:700;src:url(fonts/Rubik-700.ttf)}
+@font-face{font-family:Rubik;font-weight:800;src:url(fonts/Rubik-800.ttf)}
+@font-face{font-family:Rubik;font-weight:900;src:url(fonts/Rubik-900.ttf)}
+:root{color-scheme:dark;--bg:#070c24;--panel:#101a46;--panel2:#0c1438;--line:#26357a;--ink:#fff;--soft:#c4cde6;--mute:#8e9bc6;--gold:#f5c542;--warn:#ffb547;--ok:#5fd39b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;font-weight:700;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{max-width:1180px;margin:auto;padding:14px 16px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{margin:0;font-size:clamp(22px,5.4vw,32px);font-weight:900;line-height:1.1}
+.badge{background:var(--gold);color:var(--bg);font-weight:900;border-radius:9px;padding:3px 10px;font-size:15px}
+.modes{max-width:1180px;margin:6px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.modes button{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);color:var(--soft);font-weight:800;font-size:14px;line-height:1.15;padding:4px 4px;cursor:pointer}
+.modes button small{display:block;font-size:11px;font-weight:700;color:var(--mute)}
+.modes button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--bg)}
+.modes button[aria-pressed=true] small{color:#3b3210}
+</style>
+<header class="top"><span class="badge">לה ליגה 24/6</span><h1>מחולל כרטיסים</h1></header>
+<nav class="modes" id="tabs" aria-label="סוג כרטיס">
+  <button type="button" data-mode="photo" aria-pressed="true">עם תמונה<small>גול · סיום · חדשות</small></button>
+  <button type="button" data-mode="score" aria-pressed="false">תוצאה<small>בלי תמונה</small></button>
+  <button type="button" data-mode="results" aria-pressed="false">תוצאות<small>סיכום מחזור</small></button>
+  <button type="button" data-mode="fixtures" aria-pressed="false">לוח משחקים<small>עם שעות</small></button>
+</nav>
+
+<style>
+main{max-width:1180px;margin:auto;padding:12px 16px 24px;display:grid;gap:16px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,430px) minmax(0,1fr);align-items:start}.view{position:sticky;top:12px}}
+.frame{position:relative;max-width:430px;margin:auto;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px #000a;background:var(--panel)}
+#cv{display:block;width:100%;height:auto;aspect-ratio:4/5}
+.frame.panning{outline:3px dashed var(--gold);outline-offset:-3px}
+.frame.panning #cv{touch-action:none;cursor:grab}
+.panhint{position:absolute;inset:auto 10px 10px;background:#000c;color:#fff;font-size:13px;border-radius:10px;padding:6px 10px;text-align:center;pointer-events:none}
+.tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px auto 0;max-width:430px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-weight:800;cursor:pointer;text-align:center}
+.btn.solid{background:var(--gold);color:var(--bg)}
+.btn.on{background:var(--gold);color:var(--bg)}
+.checks{list-style:none;margin:10px auto 0;padding:0;max-width:430px;display:grid;gap:6px}
+.checks li{border-radius:10px;padding:8px 12px;font-size:14px;background:#ffb5471a;border:1px solid #ffb54766;color:#ffe2b5}
+.checks li::before{content:"⚠ ";color:var(--warn)}
+.checks li.ok{background:#5fd39b14;border-color:#5fd39b55;color:#c9f3de}
+.checks li.ok::before{content:"✓ ";color:var(--ok)}
+</style>
+<main>
+<section class="view" aria-label="תצוגה מקדימה">
+  <div class="frame" id="frame">
+    <canvas id="cv" width="1080" height="1350" aria-label="הכרטיס"></canvas>
+    <div class="panhint" id="panhint" hidden>גוררים את התמונה כדי למקם · צובטים עם שתי אצבעות לזום</div>
+  </div>
+  <div class="tools" id="phototools" hidden>
+    <button type="button" class="btn" id="panbtn">✋ הזזת התמונה</button>
+    <button type="button" class="btn" id="panreset">איפוס מיקום</button>
+  </div>
+  <ul class="checks" id="checks" aria-live="polite"></ul>
+</section>
+
+<style>
+form{display:grid;gap:14px;counter-reset:step}
+.card{border:2px solid var(--line);border-radius:16px;padding:14px;margin:0;display:grid;gap:12px;background:var(--panel2)}
+.card>h2{margin:0;font-size:17px;font-weight:900;color:var(--gold);display:flex;align-items:center;gap:8px}
+.card>h2::before{counter-increment:step;content:counter(step);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--bg);font-size:14px}
+label,.lab{display:grid;gap:5px;color:var(--soft);font-size:14px}
+input,textarea,select{font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;min-height:46px;padding:8px 12px;width:100%}
+input::placeholder,textarea::placeholder{color:#6c79a8}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;background:transparent}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-weight:800;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--gold);color:var(--bg)}
+.hint{color:var(--mute);font-size:13px;margin:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--soft)}
+.check input{width:24px;min-height:24px;accent-color:var(--gold)}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.pick{color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;min-height:50px;padding:6px 10px;display:flex;align-items:center;gap:10px;text-align:start;cursor:pointer;width:100%;font-weight:800;font-size:16px}
+.pick span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick i.arrow{font-style:normal;color:var(--gold)}
+.ico{display:block;width:40px;height:40px;flex:none;border-radius:10px;background:#e9edf7 url(sprite.png) no-repeat;background-size:2400% 2400%}
+.pick .ico{width:34px;height:34px;border-radius:8px}
+.step{display:flex;align-items:center;border:2px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+.step button{width:44px;min-height:46px;border:0;background:transparent;color:var(--gold);font-size:24px;font-weight:900;cursor:pointer;line-height:1}
+.step input{width:46px;min-height:46px;border:0;border-radius:0;text-align:center;padding:0;font-size:20px;font-weight:900;background:transparent}
+.other{display:none}
+.other.on{display:grid}
+.game{border:2px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;background:var(--bg)}
+.gh{display:flex;align-items:center;gap:10px}
+.gh b{flex:1;color:var(--gold)}
+.gh .check{min-height:36px;font-size:14px}
+.x{min-height:36px;padding:0 12px;border-radius:10px;border:2px solid #ff8a8a66;background:transparent;color:#ffb3b3;cursor:pointer;font-weight:800}
+.danger{border-color:#ff8a8a88;color:#ffb3b3}
+.danger.arm{background:#ff8a8a;color:#2a0808;border-color:#ff8a8a}
+.upl{display:flex;gap:8px;flex-wrap:wrap}
+.upl .btn{flex:1 1 140px}
+</style>
+<form id="f" autocomplete="off">
+
+  <!-- card with a photo -->
+  <div data-pane="photo" class="pane">
+    <section class="card"><h2>סוג הכרטיס</h2>
+      <div class="chips" id="presets">
+        <button type="button" data-p="goal">⚽ גול</button>
+        <button type="button" data-p="final">🏁 סיום</button>
+        <button type="button" data-p="news">📰 חדשות</button>
+        <button type="button" data-p="pre">⏰ לפני משחק</button>
+      </div>
+    </section>
+
+    <section class="card"><h2>קבוצות ותוצאה</h2>
+      <div class="team" data-team="photo.home" data-label="קבוצת הבית (בצד ימין)" data-score="photo.hs"></div>
+      <div class="team" data-team="photo.away" data-label="קבוצת החוץ (בצד שמאל)" data-score="photo.as"></div>
+      <div class="lab">מה מופיע בסרגל התחתון
+        <div class="chips" id="barmode">
+          <button type="button" data-b="score">תוצאה</button>
+          <button type="button" data-b="center">שעה או מילים</button>
+          <button type="button" data-b="text">שורת חדשות</button>
+        </div>
+      </div>
+      <label data-show="center">טקסט באמצע הסרגל<input data-path="photo.center" placeholder="הערב · 22:00"></label>
+      <label data-show="text">שורת החדשות (ליד הסמל של קבוצת הבית)<input data-path="photo.bartext" placeholder="למשל: החוזה עד 2030"></label>
+    </section>
+
+    <section class="card" id="goalcard"><h2>פרטי הגול</h2>
+      <div class="lab">מי כבשה
+        <div class="chips" id="gside">
+          <button type="button" data-gside="home"></button>
+          <button type="button" data-gside="away"></button>
+        </div>
+      </div>
+      <div class="two">
+        <label>הכובש<input data-path="photo.goal.scorer" placeholder="למשל: אמבפה"></label>
+        <label>דקה<input data-path="photo.goal.minute" inputmode="tel" placeholder="23 או 90+4"></label>
+      </div>
+      <label>מבשל (לא חובה)<input data-path="photo.goal.assist" placeholder="למשל: בלינגהאם"></label>
+      <label class="check"><input type="checkbox" data-path="photo.goal.pen">מהנקודה (פנדל)</label>
+      <p class="hint">הטקסטים בכרטיס נכתבים לבד מהפרטים האלה. אחר כך אפשר לשנות אותם בסעיף הטקסטים.</p>
+    </section>
+
+    <section class="card"><h2>תמונה</h2>
+      <div class="upl">
+        <label class="btn solid">📷 העלאה מהגלריה<input type="file" id="photo" accept="image/*" hidden></label>
+        <button type="button" class="btn" id="pastebtn">📋 הדבקה</button>
+        <button type="button" class="btn" id="nophoto">הסרה</button>
+      </div>
+      <button type="button" class="btn galbtn" id="galbtn">🖼️ גלריה משותפת של הצוות</button>
+      <p class="hint" id="photoinfo">בלי תמונה יופיע סמל גדול של הקבוצה.</p>
+      <label id="zoomrow">זום<input type="range" dir="ltr" min="1" max="3" step="0.01" data-path="photo.zoom"></label>
+      <div class="lab" id="siderow">הסמל הגדול (כשאין תמונה)
+        <div class="chips" id="side">
+          <button type="button" data-side="home"></button>
+          <button type="button" data-side="away"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card"><h2>טקסטים</h2>
+      <label>כותרת צהובה<input data-path="photo.title"></label>
+      <label>שורה לבנה<input data-path="photo.sub"></label>
+      <label>תווית צהובה<input data-path="photo.pill"></label>
+      <label>שורה קטנה<input data-path="photo.note"></label>
+      <div><button type="button" class="btn danger" data-clear="photo">ניקוי הטקסטים</button></div>
+    </section>
+  </div>
+
+  <!-- score card without a photo -->
+  <div data-pane="score" class="pane" hidden>
+    <section class="card"><h2>כותרת</h2>
+      <label>תווית למעלה<input data-path="score.tag" placeholder="סיום · המחזור ה־16"></label>
+    </section>
+    <section class="card"><h2>קבוצות ותוצאה</h2>
+      <div class="team" data-team="score.home" data-label="קבוצת הבית (בצד ימין)" data-score="score.hs"></div>
+      <div class="team" data-team="score.away" data-label="קבוצת החוץ (בצד שמאל)" data-score="score.as"></div>
+      <label>במקום תוצאה, למשל שעת משחק (לא חובה)<input data-path="score.center" placeholder="22:00"></label>
+    </section>
+    <section class="card"><h2>שורות מתחת</h2>
+      <label>כל שורה בנפרד, עד 4<textarea data-path="score.lines" placeholder="ריאל מדריד: אמבפה, ברנרדו סילבה&#10;שחקן המשחק: ארדה גולר"></textarea></label>
+      <label>שורה בתחתית (לא חובה)<input data-path="score.foot" placeholder="ריאל במקום השני עם 40 נקודות"></label>
+      <div><button type="button" class="btn danger" data-clear="score">ניקוי הטקסטים</button></div>
+    </section>
+  </div>
+
+  <!-- several results -->
+  <div data-pane="results" class="pane" hidden>
+    <section class="card"><h2>כותרות</h2>
+      <label>כותרת<input data-path="results.title" placeholder="סיכום השבת"></label>
+      <label>שורה צהובה מתחת<input data-path="results.sub" placeholder="המחזור ה־16 בלה ליגה"></label>
+    </section>
+    <section class="card"><h2>משחקים</h2>
+      <div id="games" style="display:grid;gap:12px"></div>
+      <div><button type="button" class="btn" id="addgame">➕ הוספת משחק</button></div>
+      <p class="hint">משאירים תוצאות ריקות כדי לקבל כרטיס של משחקים שעוד לא התחילו.</p>
+    </section>
+    <section class="card"><h2>שורה בתחתית</h2>
+      <label>לא חובה<input data-path="results.foot" placeholder="ברצלונה בפסגה עם 48 נקודות"></label>
+      <div><button type="button" class="btn danger" data-clear="results">ניקוי הכרטיס</button></div>
+    </section>
+  </div>
+
+  <!-- fixtures with kick-off times -->
+  <div data-pane="fixtures" class="pane" hidden>
+    <section class="card"><h2>כותרות</h2>
+      <label>כותרת<input data-path="fixtures.title" placeholder="משחקי היום"></label>
+      <label>תאריך או שורה צהובה<input data-path="fixtures.sub" placeholder="יום שלישי · 15.12 · גביע המלך"></label>
+      <div class="chips"><button type="button" data-date="0">📆 התאריך של היום</button><button type="button" data-date="1">📆 של מחר</button></div>
+    </section>
+    <section class="card"><h2>משחקים</h2>
+      <div id="fixes" style="display:grid;gap:12px"></div>
+      <div><button type="button" class="btn" id="addfix">➕ הוספת משחק</button></div>
+      <p class="hint">עד 8 משחקים. שעות לפי שעון ישראל, למשל 22:00.</p>
+    </section>
+    <section class="card"><h2>שורה בתחתית</h2>
+      <label>לא חובה<input data-path="fixtures.foot" placeholder="כל השעות לפי שעון ישראל"></label>
+      <div><button type="button" class="btn danger" data-clear="fixtures">ניקוי הכרטיס</button></div>
+    </section>
+  </div>
+</form>
+</main>
+
+<style>
+.bar{position:fixed;inset:auto 0 0 0;z-index:5;background:#070c24ee;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:2px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:760px;margin:auto;display:flex;gap:8px;align-items:center}
+.bar .btn{flex:1;min-height:50px;font-size:16px}
+#minibtn{flex:none;padding:0;border:2px solid var(--line);border-radius:8px;background:none;cursor:pointer;line-height:0;overflow:hidden}
+#mini{width:44px;height:55px;display:block}
+.toast{position:fixed;inset:auto 12px calc(86px + env(safe-area-inset-bottom)) 12px;z-index:6;max-width:520px;margin:auto;background:var(--gold);color:var(--bg);border-radius:12px;padding:10px 14px;font-weight:800;text-align:center;box-shadow:0 10px 30px #000a;transition:opacity .25s,transform .25s}
+.toast.hide{opacity:0;transform:translateY(10px);pointer-events:none}
+</style>
+<div class="bar"><div class="in">
+  <button type="button" id="minibtn" aria-label="חזרה לתצוגה המקדימה" hidden><canvas id="mini" width="88" height="110"></canvas></button>
+  <button type="button" class="btn solid" id="save">⬇ שמירה</button>
+  <button type="button" class="btn" id="copy">העתקה</button>
+</div></div>
+<div class="toast hide" id="msg" role="status"></div>
+
+<style>
+dialog{color:var(--ink)}
+dialog::backdrop{background:#000b}
+#picker{width:min(560px,100vw);max-width:100vw;height:min(86vh,760px);max-height:100dvh;margin:auto;padding:0;border:2px solid var(--line);border-radius:16px;background:var(--panel)}
+#picker[open]{display:flex;flex-direction:column}
+.ph{display:flex;gap:8px;padding:12px;border-bottom:2px solid var(--line)}
+.ph input{flex:1}
+#plist{overflow-y:auto;padding:6px 10px 20px;flex:1;overscroll-behavior:contain}
+#plist h3{margin:14px 4px 6px;font-size:15px;color:var(--gold)}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-weight:700;font-size:16px;text-align:start;cursor:pointer}
+.opt:hover,.opt:focus-visible{background:#ffffff14}
+.opt .plus{width:40px;height:40px;flex:none;display:grid;place-items:center;border:2px dashed var(--gold);border-radius:50%;color:var(--gold)}
+.opt span{flex:1}
+.opt small{color:var(--mute);font-size:12px}
+.none{color:var(--soft);padding:10px 6px;margin:0}
+@media(max-width:600px){#picker{width:100vw;height:100dvh;border-radius:0;border:0}}
+#manual{width:min(480px,94vw);padding:14px;border:2px solid var(--line);border-radius:16px;background:var(--panel)}
+#manual img{display:block;width:100%;border-radius:10px;-webkit-touch-callout:default;user-select:auto}
+#manual p{margin:10px 0;color:var(--soft);font-size:15px}
+</style>
+<dialog id="picker" aria-label="בחירת קבוצה">
+  <div class="ph"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="חיפוש: ברצלונה, ארסנל, Inter…" aria-label="חיפוש קבוצה"><button type="button" class="btn" id="pclose">סגירה</button></div>
+  <div id="plist"></div>
+</dialog>
+<style>
+.galbtn{width:100%;margin-top:8px}
+#gal{width:min(640px,100vw);max-width:100vw;height:min(88vh,820px);max-height:100dvh;margin:auto;padding:0;border:2px solid var(--line);border-radius:16px;background:var(--panel)}
+#gal[open]{display:flex;flex-direction:column}
+.gh{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:2px solid var(--line)}
+.gh h2{flex:1;margin:0;font-size:19px;font-weight:900}
+.gbody{overflow-y:auto;padding:12px;flex:1;overscroll-behavior:contain;display:grid;gap:12px;align-content:start}
+.gacts{display:flex;gap:8px;flex-wrap:wrap}
+.gacts .btn{flex:1 1 150px}
+.gcode{display:grid;gap:10px;max-width:360px;margin:20px auto;text-align:center}
+.gcode input{text-align:center;font-size:22px;letter-spacing:.2em;min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);color:var(--ink)}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.gtile{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--panel2);border:2px solid var(--line)}
+.gtile>button.pick{all:unset;display:block;width:100%;height:100%;cursor:pointer}
+.gtile img{width:100%;height:100%;object-fit:cover;display:block}
+.gtile .gdel{position:absolute;inset:4px 4px auto auto;min-width:34px;min-height:34px;border-radius:9px;border:0;background:#000a;color:#fff;font-size:15px;cursor:pointer}
+.gtile .gdel.arm{background:#ff8a8a;color:#2a0808;font-weight:900;padding:0 8px}
+.gtile.busy::after{content:"";position:absolute;inset:0;background:#0009}
+.gmsg{margin:0;color:var(--soft);font-size:14px;text-align:center}
+</style>
+<dialog id="gal" aria-label="גלריה משותפת">
+  <div class="gh"><h2>גלריה משותפת</h2><button type="button" class="btn" id="gclose">סגירה</button></div>
+  <div class="gbody">
+    <form class="gcode" id="gcodef" hidden>
+      <p class="gmsg">הגלריה פתוחה רק למנהלי הערוץ. הקלידו את קוד הצוות.</p>
+      <input id="gcode" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="קוד הצוות">
+      <button type="submit" class="btn solid">כניסה</button>
+    </form>
+    <div id="gmain" hidden>
+      <div class="gacts">
+        <label class="btn solid">➕ העלאת תמונות<input type="file" id="gfiles" accept="image/*" multiple hidden></label>
+        <button type="button" class="btn" id="gcur">⬆ התמונה שבכרטיס</button>
+        <button type="button" class="btn" id="grefresh">רענון</button>
+      </div>
+      <p class="gmsg" id="gstatus"></p>
+      <div class="ggrid" id="ggrid"></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="manual" aria-label="שמירה ידנית">
+  <img id="manualimg" alt="הכרטיס לשמירה">
+  <p>לחיצה ארוכה על התמונה ← "שמירת תמונה" או "שיתוף", ואז שולחים לערוץ.</p>
+  <button type="button" class="btn solid" id="mclose" style="width:100%">סגירה</button>
+</dialog>
+
+<script>
+{
+const W = 1080, H = 1350, PHH = 837, GOLD = '#f5c542', SOFT = '#c4cde6', NAVY = '#080e28', NAVY2 = '#121e4e';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------- teams ---------- */
+const TEAMS = [["לה ליגה",[["athletic-club","אתלטיק בילבאו","בילבאו אתלטיק",[200,16,46]],["atletico-madrid","אתלטיקו מדריד","אתלטיקו",[203,53,36]],["barcelona","ברצלונה","ברסה בארסה בארצה",[165,0,68]],["celta","סלטה ויגו","סלטה",[90,160,220]],["deportivo-la-coruna","דפורטיבו לה קורוניה","דפור קורוניה",[0,80,170]],["elche","אלצ'ה","",[0,130,60]],["espanyol","אספניול","",[0,90,170]],["getafe","חטאפה","",[0,80,170]],["levante","לבאנטה","",[0,60,140]],["malaga","מלאגה","",[0,90,170]],["osasuna","אוסאסונה","",[190,20,40]],["racing","רסינג סנטנדר","רסינג סנטנדר",[0,130,70]],["rayo-vallecano","ראיו וייקאנו","ראיו",[210,30,40]],["real-betis","ריאל בטיס","בטיס",[0,150,80]],["real-madrid","ריאל מדריד","ריאל",[200,160,40]],["real-sociedad","ריאל סוסיאדד","סוסיאדד",[0,85,165]],["sevilla","סביליה","",[200,20,30]],["valencia","ולנסיה","",[230,130,0]],["villarreal","ויאריאל","ויאראל",[230,190,0]],["alaves","אלאבס","",[0,80,160]]]],["ליגה 2 בספרד",[["albacete","אלבסטה","",[180,84,108]],["almeria","אלמריה","",[228,12,12]],["burgos","בורגוס","",[36,156,36]],["cadiz","קאדיס","",[12,60,156]],["castellon","קסטיון","",[204,60,60]],["ceuta","סאוטה","",[204,156,12]],["cordoba","קורדובה","",[228,180,12]],["eibar","אייבר","",[12,108,180]],["eldense","אלדנסה","",[204,12,12]],["fc-andorra","אנדורה (מועדון)","",[12,12,132]],["girona","ג'ירונה","",[204,12,36]],["granada","גרנדה","",[204,12,36]],["las-palmas","לאס פלמאס","",[12,84,156]],["leganes","לגאנס","",[36,108,36]],["mallorca","מיורקה","",[228,12,36]],["oviedo","אוביידו","",[12,84,156]],["sabadell","סבאדל","",[60,60,180]],["sporting-gijon","ספורטינג חיחון","חיחון",[228,12,36]],["tenerife","טנריפה","",[36,60,156]],["valladolid","ויאדוליד","",[36,84,60]]]],["ספרד – ליגות נמוכות",[["es-ad-merida","מרידה","AD Mérida",[228,60,60]],["es-alcorcon","אלקורקון","Alcorcón",[36,36,108]],["es-alcoyano","אלקויאנו","Alcoyano",[12,84,156]],["es-algeciras","אלחסירס","Algeciras",[228,180,36]],["es-amorebieta","אמורביאטה","Amorebieta",[12,84,180]],["es-antequera","אנטקרה","Antequera",[12,132,60]],["es-arenas-club","ארנאס גצ'ו","Arenas Club",[228,36,36]],["es-arnedo","ארנדו","Arnedo",[204,36,36]],["es-arosa-sc","ארוסה","Arosa SC",[204,12,36]],["es-atletico-antoniano","אתלטיקו אנטוניאנו","Atlético Antoniano",[108,12,12]],["es-atletico-astorga","אתלטיקו אסטורגה","Atlético Astorga",[12,108,60]],["es-atletico-baleares","אתלטיקו בלארס","Atlético Baleares",[12,36,84]],["es-atletico-central","אתלטיקו סנטרל","Atlético Central",[228,180,108]],["es-atletico-sanluqueno","אתלטיקו סנלוקניו","Atlético Sanluqueño",[204,12,36]],["es-atletico-tordesillas","אתלטיקו טורדסיאס","Atlético Tordesillas",[156,132,12]],["es-badalona","בדאלונה","Badalona",[36,12,132]],["es-barakaldo","ברקלדו","Barakaldo",[252,204,12]],["es-barbastro","ברבסטרו","Barbastro",[228,60,12]],["es-beasain","ביאסאין","Beasain",[36,60,132]],["es-bergantinos-cf","ברגנטיניוס","Bergantiños CF",[36,132,204]],["es-cda-navalcarnero","נבלקרנרו","CDA Navalcarnero",[60,84,156]],["es-cd-alfaro","אלפארו","CD Alfaro",[20,40,110]],["es-cd-arenteiro","ארנטיירו","CD Arenteiro",[36,132,36]],["es-cd-atletico-paso","אתלטיקו פאסו","CD Atlético Paso",[12,156,60]],["es-cd-badajoz","בדחוס","CD Badajoz",[156,84,84]],["es-cd-basconia","בסקוניה","CD Basconia",[60,60,36]],["es-cd-cieza","סיאסה","CD Cieza",[180,12,12]],["es-cd-ciudad-de-lucena","לוסנה","CD Ciudad de Lucena",[12,132,84]],["es-cd-coria","קוריה","CD Coria",[12,108,204]],["es-cd-don-benito","דון בניטו","CD Don Benito",[12,60,228]],["es-cd-ebro","אברו","CD Ebro",[12,84,156]],["es-cd-estepona","אסטפונה","CD Estepona",[36,36,84]],["es-cd-extremadura","CD אקסטרמדורה","CD Extremadura",[12,12,60]],["es-cd-guadalajara","גוודלחרה","CD Guadalajara",[156,108,84]],["es-cd-lealtad","לאלטד","CD Lealtad",[20,40,110]],["es-cd-tudelano","טודלנו","CD Tudelano",[252,204,36]],["es-ce-europa","CE אירופה","אירופה CE Europa",[36,108,156]],["es-cf-calamocha","קלמוצ'ה","CF Calamocha",[156,36,12]],["es-cf-fuenlabrada","פואנלברדה","CF Fuenlabrada",[156,84,36]],["es-cf-intercity","אינטרסיטי","CF Intercity",[180,156,108]],["es-cf-reus-deportiu","ראוס","CF Reus Deportiu",[228,12,36]],["es-cf-talavera-de-la-reina","טלאוורה","CF Talavera de la Reina",[12,204,228]],["es-cf-vilanova","וילנובה","CF Vilanova",[228,36,36]],["es-cf-villanovense","ויאנובנסה","CF Villanovense",[12,84,60]],["es-cp-el-ejido","אל אחידו","CP El Ejido",[84,180,204]],["es-cacereno","קסרניו","Cacereño",[12,156,84]],["es-calvo-sotelo-puertollano-cf","פוארטויאנו","Calvo Sotelo Puertollano CF",[12,12,108]],["es-castellonense","קסטלוננסה","Castellonense",[204,156,12]],["es-caudal-deportivo","קאודל","Caudal Deportivo",[204,180,108]],["es-club-lleida-esportiu","ליידה","Club Lleida Esportiu",[108,204,228]],["es-coruxo","קורושו","Coruxo",[228,180,12]],["es-cultural-leonesa","קולטורל לאונסה","קולטורל Cultural Leonesa",[228,12,36]],["es-deportiva-minera","מינרה","Deportiva Minera",[204,12,12]],["es-extremadura-ud","אקסטרמדורה","Extremadura UD",[12,12,108]],["es-fc-cartagena","קרטחנה","קרטחנה FC Cartagena",[228,12,60]],["es-gimnastic-de-tarragona","חימנסטיק טרגונה","נאסטיק Gimnàstic de Tarragona",[228,60,60]],["es-gimnastica-segoviana","סגוביאנה","Gimnástica Segoviana",[12,12,108]],["es-gimnastica-torrelavega","טורלבגה","Gimnástica Torrelavega",[204,12,36]],["es-guijuelo","גיחואלו","Guijuelo",[12,156,60]],["es-huesca","הואסקה","Huesca",[36,60,132]],["es-hercules","הרקולס","Hércules",[12,60,156]],["es-juventud-torremolinos","טורמולינוס","Juventud Torremolinos",[60,156,84]],["es-l-hospitalet","ל'הוספיטלט","L'Hospitalet",[132,180,84]],["es-la-nucia","לה נוסיה","La Nucía",[228,36,36]],["es-la-union","לה אוניון","La Unión",[60,108,204]],["es-linares-deportivo","לינארס","Linares Deportivo",[12,60,156]],["es-lorca-deportiva","לורקה","Lorca Deportiva",[36,156,228]],["es-lugo","לוגו","Lugo",[12,156,228]],["es-manresa","מנרסה","Manresa",[180,36,12]],["es-marino-de-luanco","מרינו לואנקו","Marino de Luanco",[12,12,132]],["es-mijas-las-lagunas","מיחאס","Mijas-Las Lagunas",[12,84,180]],["es-mirandes","מירנדס","Mirandés",[228,12,36]],["es-numancia","נומנסיה","Numancia",[228,12,12]],["es-naxara-cd","נאחרה","Náxara CD",[156,204,228]],["es-olot","אולוט","Olot",[12,12,132]],["es-orihuela-cf","אוריוואלה","Orihuela CF",[12,60,204]],["es-ourense-cf","אוראנסה CF","Ourense CF",[12,84,228]],["es-pena-deportiva","פניה דפורטיבה","Peña Deportiva",[228,12,12]],["es-pena-sport","פניה ספורט","Peña Sport",[228,36,36]],["es-poblense","פובלנסה","Poblense",[12,12,132]],["es-ponferradina","פונפרדינה","Ponferradina",[228,204,36]],["es-pontevedra-cf","פונטבדרה","Pontevedra CF",[228,156,108]],["es-portugalete","פורטוגלטה","Portugalete",[132,132,36]],["es-puente-genil","פואנטה חניל","Puente Genil",[204,12,12]],["es-rsd-alcala","אלקלה","RSD Alcalá",[204,12,12]],["es-racing-club-ferrol","רסינג פרול","פרול Racing Club Ferrol",[204,12,36]],["es-rayo-majadahonda","ראיו מחדהונדה","Rayo Majadahonda",[252,12,36]],["es-real-aviles-industrial","ריאל אבילס","Real Avilés Industrial",[156,12,12]],["es-real-jaen-cf","ריאל חאן","Real Jaén CF",[108,36,132]],["es-real-murcia","ריאל מורסיה","מורסיה Real Murcia",[228,180,60]],["es-real-union","ריאל אוניון","Real Unión",[204,156,36]],["es-real-zaragoza","ריאל סרגוסה","סרגוסה זרגוזה Real Zaragoza",[12,36,108]],["es-real-avila","ריאל אבילה","אבילה Real Ávila",[36,36,84]],["es-recreativo-de-huelva","רקרטיבו הואלבה","רקרטיבו Recreativo de Huelva",[12,36,132]],["es-reus-fc-reddis","ראוס רדיס","Reus FC Reddis",[228,12,12]],["es-sd-compostela","קומפוסטלה","SD Compostela",[132,204,252]],["es-sd-ejea","אחאה","SD Ejea",[180,36,36]],["es-sd-erandio-club","ארנדיו","SD Erandio Club",[12,12,204]],["es-sd-gernika","גרניקה","SD Gernika",[132,204,60]],["es-sd-logrones","SD לוגרוניו","SD Logroñés",[204,12,12]],["es-sd-sarriana","סריאנה","SD Sarriana",[228,180,12]],["es-salamanca-cf-uds-b","סלמנקה","Salamanca CF UDS B",[252,204,156]],["es-san-fernando-cd","סן פרננדו","San Fernando CD",[132,108,60]],["es-sestao-river","ססטאו ריבר","Sestao River",[36,108,60]],["es-sevilla-atletico","סביליה אתלטיקו","Sevilla Atletico",[228,36,36]],["es-tarazona","טרסונה","Tarazona",[12,84,204]],["es-terrassa","טרסה","Terrassa",[204,60,36]],["es-teruel","טרואל","Teruel",[204,36,36]],["es-u-mutilvera","מוטילברה","U. Mutilvera",[228,12,12]],["es-ub-conquense","קונקנסה","UB Conquense",[180,132,36]],["es-ucam-murcia","UCAM מורסיה","UCAM Murcia",[228,228,84]],["es-ud-ibiza","איביסה","UD Ibiza",[132,204,228]],["es-ud-llanera","ינרה","UD Llanera",[12,108,204]],["es-ud-logrones","UD לוגרוניו","UD Logroñés",[180,12,12]],["es-ud-marbella","מרבייה","UD Marbella",[36,60,84]],["es-ud-ourense","UD אוראנסה","UD Ourense",[180,12,12]],["es-ud-san-sebastian-de-los-reyes","סן סבסטיאן דה לוס ריייס","סנסה UD San Sebastián de los Reyes",[204,12,12]],["es-ud-samano","סאמנו","UD Sámano",[252,108,12]],["es-ud-tamaraceite","טמרסייטה","UD Tamaraceite",[84,60,156]],["es-ue-cornella","קורנייה","UE Cornellà",[12,108,36]],["es-ue-sant-andreu","סנט אנדרו","UE Sant Andreu",[36,60,156]],["es-up-langreo","לנגראו","UP Langreo",[36,60,108]],["es-unionistas-de-salamanca-cf","אוניוניסטאס סלמנקה","Unionistas de Salamanca CF",[132,132,12]],["es-utebo","אוטבו","Utebo",[36,60,132]],["es-xerez-cd","חרס","Xerez CD",[12,132,180]],["es-yeclano","יקלנו","Yeclano",[12,60,132]],["es-zamora","סמורה","Zamora",[180,36,36]],["es-aguilas-fc","אגילאס","Águilas FC",[204,132,60]]]],["ישראל",[["il-maccabi-tel-aviv","מכבי תל אביב","מכבי תא Maccabi Tel-Aviv",[12,60,132]],["il-maccabi-haifa","מכבי חיפה","Maccabi Haifa",[12,108,60]],["il-hapoel-tel-aviv","הפועל תל אביב","הפועל תא Hapoel Tel Aviv",[20,40,110]],["il-beitar-jerusalem","בית\"ר ירושלים","ביתר Beitar Jerusalem",[60,60,36]],["il-hapoel-jerusalem","הפועל ירושלים","Hapoel Jerusalem",[228,36,36]],["il-maccabi-netanya","מכבי נתניה","Maccabi Netanya",[60,60,12]],["il-maccabi-petah-tikva","מכבי פתח תקווה","Maccabi Petah Tikva",[12,36,84]],["il-hapoel-petah-tikva","הפועל פתח תקווה","Hapoel Petah Tikva",[36,60,132]],["il-hapoel-haifa","הפועל חיפה","Hapoel Haifa",[228,12,36]],["il-bnei-sakhnin","בני סכנין","Bnei Sakhnin",[228,36,36]],["il-ashdod","מ.ס. אשדוד","אשדוד Ashdod",[228,36,36]],["il-hapoel-hadera","הפועל חדרה","Hapoel Hadera",[228,36,36]],["il-hapoel-kiryat-shmona","עירוני קריית שמונה","קרית שמונה Hapoel Kiryat Shmona",[12,12,84]],["il-ironi-tiberias","עירוני טבריה","טבריה Ironi Tiberias",[36,84,132]],["il-maccabi-bnei-reineh","מכבי בני ריינה","Maccabi Bnei Reineh",[60,132,204]],["il-bnei-yehuda","בני יהודה","Bnei Yehuda",[252,108,36]],["il-hapoel-kfar-saba","הפועל כפר סבא","Hapoel Kfar-Saba",[36,108,60]],["il-hapoel-ra-anana","הפועל רעננה","Hapoel Ra'anana",[228,12,36]],["il-hapoel-rishon-lezion","הפועל ראשון לציון","Hapoel Rishon-LeZion",[12,12,84]],["il-hapoel-ramat-gan-givatayim","הפועל רמת גן","Hapoel Ramat Gan Givatayim",[228,36,36]],["il-hapoel-afula","הפועל עפולה","Hapoel Afula",[108,132,204]],["il-maccabi-ahi-nazareth","מכבי אחי נצרת","Maccabi Ahi Nazareth",[60,108,60]],["il-sektzia-ness-ziona","סקציה נס ציונה","Sektzia Ness Ziona",[252,156,36]]]],["אנגליה",[["arsenal","ארסנל","",[228,12,12]],["aston-villa","אסטון וילה","",[156,180,228]],["liverpool","ליברפול","",[228,36,36]],["manchester-city","מנצ'סטר סיטי","סיטי",[12,60,108]],["manchester-united","מנצ'סטר יונייטד","יונייטד",[228,12,12]],["chelsea","צ'לסי","",[12,12,156]],["tottenham","טוטנהאם","ספרס",[12,36,84]],["newcastle","ניוקאסל","",[12,156,204]],["brentford","ברנטפורד","",[228,12,12]],["brighton","ברייטון","",[12,84,180]],["bournemouth","בורנמות'","",[204,12,36]],["crystal-palace","קריסטל פאלאס","",[12,84,156]],["everton","אברטון","",[12,12,156]],["fulham","פולהאם","",[204,12,12]],["leeds-united","לידס","",[12,84,180]],["nottingham-forest","נוטינגהאם פורסט","",[228,12,12]],["sunderland","סנדרלנד","",[228,36,36]],["west-ham","ווסטהאם","",[132,36,60]],["wolves","וולבס","",[108,84,36]],["coventry-city","קובנטרי","",[156,108,36]],["hull-city","האל סיטי","",[252,132,12]],["ipswich","איפסוויץ'","",[12,60,132]],["birmingham","בירמינגהאם","",[36,60,132]],["blackburn-rovers","בלקבורן","",[12,156,228]],["bolton","בולטון","",[36,60,132]],["bristol-city","בריסטול סיטי","",[228,36,36]],["burnley","ברנלי","",[84,12,60]],["cardiff-city","קארדיף","",[132,156,204]],["charlton","צ'רלטון","",[228,36,36]],["derby-county","דרבי קאונטי","",[20,40,110]],["lincoln-city","לינקולן סיטי","",[228,36,60]],["middlesbrough","מידלסברו","",[228,108,132]],["millwall","מילוול","",[12,60,132]],["norwich-city","נוריץ'","",[12,132,60]],["portsmouth","פורטסמות'","",[36,60,156]],["preston-north-end","פרסטון","",[12,36,84]],["queens-park-rangers","קווינס פארק ריינג'רס","QPR",[84,132,180]],["sheffield-united","שפילד יונייטד","",[228,36,36]],["southampton","סאות'המפטון","",[228,36,60]],["stoke-city","סטוק סיטי","",[204,12,36]],["swansea-city","סוונסי","",[20,40,110]],["watford","ווטפורד","",[228,36,36]],["west-bromwich-albion","ווסט ברומיץ'","",[12,12,84]],["wrexham","רקסהאם","",[12,132,84]]]],["גרמניה",[["bayern-munchen","באיירן מינכן","באיירן",[228,12,60]],["borussia-dortmund","בורוסיה דורטמונד","דורטמונד",[204,180,12]],["bayer-leverkusen","באייר לברקוזן","לברקוזן",[132,12,12]],["rb-leipzig","לייפציג","",[228,12,60]],["vfb-stuttgart","שטוטגרט","",[204,12,36]],["eintracht-frankfurt","איינטרכט פרנקפורט","פרנקפורט",[228,12,12]],["borussia-monchengladbach","מנשנגלדבאך","גלדבאך",[20,40,110]],["hoffenheim","הופנהיים","",[36,108,180]],["freiburg","פרייבורג","",[20,40,110]],["wolfsburg","וולפסבורג","",[12,108,60]],["werder-bremen","ורדר ברמן","ברמן",[12,132,84]],["union-berlin","אוניון ברלין","",[228,12,12]],["mainz-05","מיינץ","",[180,12,12]],["augsburg","אאוגסבורג","",[180,60,60]],["koln","קלן","",[228,12,12]],["hamburger-sv","המבורג","",[36,84,180]],["schalke-04","שאלקה","",[12,84,156]],["st-pauli","סנט פאולי","",[228,12,12]],["fc-heidenheim","היידנהיים","",[228,12,36]],["vfl-bochum","בוכום","",[12,84,156]],["paderborn","פאדרבורן","",[12,84,180]],["sv-elversberg","אלברסברג","",[204,180,132]],["1-fc-magdeburg","מגדבורג","",[12,84,180]],["arminia-bielefeld","ארמיניה בילפלד","",[60,132,180]],["darmstadt","דרמשטאט","",[12,84,156]],["dynamo-dresden","דינמו דרזדן","",[156,12,12]],["eintracht-braunschweig","איינטרכט בראונשווייג","",[108,156,204]],["energie-cottbus","אנרגי קוטבוס","",[228,36,12]],["fc-kaiserslautern","קייזרסלאוטרן","",[228,12,12]],["fc-nurnberg","נירנברג","",[180,12,36]],["hannover-96","הנובר","",[12,156,60]],["hertha-bsc","הרטה ברלין","",[12,108,180]],["holstein-kiel","הולשטיין קיל","",[12,84,156]],["karlsruher","קרלסרוהה","",[12,84,156]],["osnabruck","אוסנבריק","",[84,36,132]],["spvgg-greuther-furth","גרויטר פירת'","",[36,156,60]]]],["איטליה",[["inter","אינטר","אינטר מילאנו",[12,36,156]],["milan","מילאן","",[228,12,36]],["juventus","יובנטוס","יובה",[20,40,110]],["napoli","נאפולי","",[12,180,228]],["roma","רומא","",[156,12,36]],["lazio","לאציו","",[228,204,156]],["atalanta","אטאלנטה","",[12,108,180]],["fiorentina","פיורנטינה","",[108,60,132]],["bologna","בולוניה","",[156,36,60]],["como-1907","קומו","",[12,60,108]],["torino","טורינו","",[132,36,36]],["genoa","ג'נואה","",[12,36,60]],["udinese","אודינזה","",[132,132,60]],["cagliari","קליארי","",[180,12,36]],["lecce","לצ'ה","",[36,60,108]],["parma","פארמה","",[36,60,132]],["sassuolo","סאסואולו","",[36,156,84]],["monza","מונצה","",[228,12,60]],["venezia","ונציה","",[12,108,60]],["frosinone","פרוזינונה","",[12,60,156]],["verona","ורונה","",[20,40,110]],["empoli","אמפולי","",[36,84,156]],["cremonese","קרמונזה","",[204,156,84]],["pisa","פיזה","",[12,108,180]],["palermo","פאלרמו","",[204,180,60]],["sampdoria","סמפדוריה","",[12,84,156]],["arezzo","ארצו","",[108,36,36]],["ascoli","אסקולי","",[228,12,36]],["benevento","בנבנטו","",[228,12,60]],["carrarese","קאררזה","",[36,132,180]],["catanzaro","קטנצארו","",[204,12,36]],["cesena","צ'זנה","",[20,40,110]],["juve-stabia","יובה סטביה","",[108,84,60]],["mantova-1911","מנטובה","",[228,12,36]],["modena","מודנה","",[12,12,84]],["padova","פדובה","",[228,12,12]],["suditrol","זודטירול","",[180,36,36]],["us-avellino-1912","אבלינו","",[12,132,60]],["vicenza","ויצ'נצה","",[20,40,110]],["virtus-entella","וירטוס אנטלה","",[108,180,228]]]],["צרפת",[["paris-saint-germain","פריז סן ז'רמן","פסז PSG",[12,60,108]],["marseille","מארסיי","",[12,108,180]],["as-monaco","מונאקו","",[204,156,60]],["lille","ליל","",[36,36,108]],["lyon","ליון","",[12,36,180]],["rc-lens","לאנס","",[180,12,12]],["rennes","רן","",[228,60,36]],["nice","ניס","",[180,156,84]],["rc-strasbourg-alsace","שטרסבורג","",[12,156,228]],["toulouse","טולוז","",[60,36,84]],["brest","ברסט","",[228,36,36]],["nantes","נאנט","",[12,156,84]],["angers","אנז'ה","",[204,156,108]],["auxerre","אוקזר","",[36,84,156]],["le-havre-ac","לה האבר","",[36,36,60]],["le-mans","לה מאן","",[228,12,12]],["lorient","לוריין","",[228,108,12]],["paris-fc","פריז FC","",[12,12,60]],["troyes","טרואה","",[12,108,180]],["montpellier","מונפלייה","",[12,60,132]],["as-saint-etienne","סנט אטיין","",[36,156,84]],["stade-de-reims","ריימס","",[228,12,12]],["fc-metz","מץ","",[108,12,12]],["annecy","אנסי","",[228,12,12]],["boulogne","בולון","",[204,12,36]],["clermont-foot","קלרמון","",[204,12,60]],["dijon","דיז'ון","",[204,12,36]],["dunkerque","דנקרק","",[36,36,60]],["grenoble-foot-38","גרנובל","",[12,84,156]],["guingamp","גנגאן","",[228,12,12]],["nancy","נאנסי","",[228,60,36]],["pau","פו","",[36,36,60]],["red-star-fc","רד סטאר","",[180,36,36]],["rodez-af","רודז","",[180,12,36]],["sochaux","סושו","",[12,60,132]],["stade-lavallois","לאוואל","",[228,108,12]]]],["פורטוגל",[["benfica","בנפיקה","",[204,156,12]],["fc-porto","פורטו","",[12,108,180]],["sporting-cp","ספורטינג ליסבון","ספורטינג",[12,132,84]],["sc-braga","בראגה","",[132,132,84]],["vitoria-de-guimaraes","ויטוריה גימראש","",[20,40,110]],["santa-clara","סנטה קלרה","",[228,36,36]],["famalicao","פמליקאו","",[156,132,36]],["gil-vicente","ז'יל ויסנטה","",[228,36,36]],["casa-pia-ac","קאסה פיה","",[228,12,36]],["estoril","אשטוריל","",[12,156,228]],["estrela-da-amadora","אשטרלה אמדורה","",[228,60,36]],["arouca","ארוקה","",[12,84,156]],["moreirense","מוריירנסה","",[180,156,12]],["rio-ave","ריו אבה","",[252,132,12]],["nacional-da-madeira","נסיונל","",[228,180,12]],["alverca","אלוורקה","",[228,228,60]],["academico-de-viseu","אקדמיקו ויסאו","",[20,40,110]],["maritimo","מריטימו","",[108,60,36]],["torreense","טוריינסה","",[12,60,108]]]],["הולנד",[["ajax","אייאקס","",[204,12,12]],["psv","פ.ס.וו איינדהובן","איינדהובן PSV",[228,36,36]],["feyenoord","פיינורד","",[180,156,108]],["az-alkmaar","אאזט אלקמאר","AZ",[204,12,12]],["twente","טוונטה","",[228,12,36]],["fc-utrecht","אוטרכט","",[228,36,36]],["nec-nijmegen","נ.א.ק ניימכן","ניימכן",[12,132,84]],["sc-heerenveen","הרנבין","",[12,84,156]],["fc-groningen","חרונינגן","",[12,132,84]],["go-ahead-eagles","גו אהד איגלס","",[204,12,60]],["sparta-rotterdam","ספרטה רוטרדם","",[180,156,60]],["pec-zwolle","זוולה","",[12,84,156]],["fortuna-sittard","פורטונה סיטארד","",[12,156,108]],["excelsior-rotterdam","אקסלסיור","",[228,12,36]],["ado-den-haag","אדו דן האג","",[12,108,36]],["sc-cambuur","קמבור","",[252,228,12]],["telstar","טלסטאר","",[12,84,156]],["willem-ii","וילם II","",[204,156,36]]]],["שאר אירופה",[["galatasaray","גלאטסראיי","",[156,36,36]],["fenerbahce","פנרבחצ'ה","",[180,12,36]],["besiktas","בשיקטאש","",[228,12,12]],["trabzonspor","טרבזונספור","",[84,12,36]],["club-brugge","קלוב ברוז'","ברוז'",[12,132,204]],["anderlecht","אנדרלכט","",[108,60,156]],["union-saint-gilloise","יוניון סן ז'יל","",[12,132,204]],["gent","חנט","",[36,108,180]],["sint-truidense","סינט טרוידן","",[252,204,36]],["olympiacos","אולימפיאקוס","",[228,84,84]],["panathinaikos","פנאתינייקוס","",[12,132,60]],["aek-athens","אא\"ק אתונה","",[180,132,12]],["ofi","אופי כרתים","",[20,40,110]],["celtic","סלטיק","",[12,156,84]],["hearts","הארטס","",[156,36,60]],["salzburg","זלצבורג","",[228,12,60]],["lask","לינץ","",[20,40,110]],["sturm-graz","שטורם גראץ","",[20,40,110]],["slavia-praha","סלביה פראג","",[228,36,60]],["sparta-praha","ספרטה פראג","",[180,36,36]],["viktoria-plzen","ויקטוריה פלזן","",[204,12,12]],["jablonec","יאבלונץ","",[12,60,36]],["shakhtar","שחטאר דונייצק","שחטאר",[252,108,36]],["dinamo-zagreb","דינמו זאגרב","",[12,84,156]],["hajduk-split","היידוק ספליט","",[12,84,156]],["crvena-zvezda","הכוכב האדום בלגרד","צרבנה זבזדה",[228,156,84]],["ferencvaros","פרנצווארוש","",[12,108,60]],["copenhagen","קופנהגן","",[60,84,156]],["midtjylland","מידטיילנד","",[180,12,36]],["nordsjaelland","נורשלנד","",[228,36,36]],["agf","אורהוס","",[12,108,180]],["bodo-glimt","בודו גלימט","",[228,204,12]],["viking","ויקינג","",[108,12,36]],["brann","בראן","",[180,12,12]],["lillestrom","לילסטרום","",[132,108,12]],["mjallby","מיאלבי","",[132,108,12]],["kups","קופס","",[156,156,12]],["s-bratislava","סלובן ברטיסלבה","סלובן",[228,36,36]],["lech-poznan","לך פוזנן","",[12,84,156]],["jagiellonia","יאגילוניה","",[228,36,36]],["u-craiova","אוניברסיטטה קראיובה","קראיובה",[12,108,180]],["cska-sofia","צסק\"א סופיה","",[228,12,12]],["levski","לבסקי סופיה","",[36,60,132]],["celje","צליה","",[12,36,84]],["borac","בוראץ' באניה לוקה","",[204,36,36]],["lugano","לוגאנו","",[20,40,110]],["thun","טון","",[228,12,36]],["pafos","פאפוס","",[12,60,108]],["omonoia","אומוניה","",[12,84,36]],["riga","ריגה","",[84,108,132]],["kauno-zalgiris","קאונו ז'לגיריס","",[12,132,60]],["egnatia","אגנטיה","",[36,156,60]],["iberia","איבריה טביליסי","",[204,12,60]],["ararat-armenia","ארארט ארמניה","",[20,40,110]],["kairat","קאיראט","",[252,204,36]],["sabah","סבאח","",[228,84,156]],["inter-escaldes","אינטר אסקלדס","",[12,84,180]],["lincoln-red-imps","לינקולן רד אימפס","",[252,132,132]],["hapoel-beer-sheva","הפועל באר שבע","",[228,36,60]]]],["רוסיה",[["zenit","זניט","",[12,156,228]],["spartak-moskva","ספרטק מוסקבה","",[204,12,36]],["cska-moskva","צסק\"א מוסקבה","",[228,12,36]],["lokomotiv-moskva","לוקומוטיב מוסקבה","",[228,36,36]],["dynamo-moscow","דינמו מוסקבה","",[12,84,156]],["krasnodar","קרסנודאר","",[12,84,60]],["rostov","רוסטוב","",[12,84,156]],["rubin","רובין קאזאן","",[156,36,60]],["akhmat","אחמט גרוזני","",[12,156,84]],["akron","אקרון","",[228,12,12]],["baltika","בלטיקה","",[12,84,156]],["dynamo-makhachkala","דינמו מחצ'קלה","",[12,12,156]],["fakel","פאקל","",[36,84,156]],["krylya-sovetov","קריליה סובטוב","",[36,60,156]],["orenburg","אורנבורג","",[12,36,84]],["rodina-moscow","רודינה מוסקבה","",[12,180,228]]]],["ברזיל",[["flamengo","פלמנגו","",[204,36,12]],["palmeiras","פלמייראס","",[12,108,60]],["corinthians","קורינתיאנס","",[252,36,60]],["sao-paulo","סאו פאולו","",[20,40,110]],["santos","סנטוס","",[20,40,110]],["fluminense","פלומיננסה","",[156,12,36]],["botafogo","בוטאפוגו","",[20,40,110]],["vasco-da-gama","ואסקו דה גאמה","",[132,84,12]],["gremio","גרמיו","",[12,132,180]],["internacional","אינטרנסיונל","",[228,12,12]],["atletico-mineiro","אטלטיקו מיניירו","",[20,40,110]],["cruzeiro","קרוזיירו","",[36,84,156]],["athletico-paranaense","אתלטיקו פראנאנסה","",[204,36,36]],["bahia","באהיה","",[12,108,180]],["rb-bragantino","בראגנטינו","",[204,12,60]],["coritiba","קוריטיבה","",[12,84,60]],["chapecoense","שאפקואנסה","",[108,180,108]],["mirassol","מיראסול","",[228,228,12]],["vitoria","ויטוריה","",[204,12,12]],["clube-do-remo","רמו","",[20,40,110]]]],["נבחרות",[["spain-national-team","ספרד","",[20,40,110]],["israel-national-team","ישראל","",[60,180,228]],["argentina-national-team","ארגנטינה","",[204,180,84]],["brazil-national-team","ברזיל","",[12,132,204]],["france-national-team","צרפת","",[228,180,132]],["england-national-team","אנגליה","",[36,84,180]],["germany-national-team","גרמניה","",[180,156,108]],["portuguese-football-federation","פורטוגל","",[84,84,60]],["italy-national-team","איטליה","",[12,84,180]],["dutch-national-team","הולנד","",[252,108,36]],["belgium-national-team","בלגיה","",[180,156,84]],["croatia-national-team","קרואטיה","",[228,36,36]],["uruguay-national-team","אורוגוואי","",[156,204,252]],["colombia-national-team","קולומביה","",[252,60,60]],["mexico-national-team","מקסיקו","",[60,84,60]],["usa-national-team","ארצות הברית","ארהב",[180,36,36]],["morocco-national-team","מרוקו","",[60,180,132]],["japan-national-team","יפן","",[228,12,12]],["south-korea-national-team","דרום קוריאה","",[12,36,84]],["switzerland-national-team","שווייץ","",[228,36,36]],["denmark-national-team","דנמרק","",[204,60,60]],["norway-national-team","נורבגיה","",[228,12,60]],["sweden-national-team","שוודיה","",[12,84,156]],["turkey-national-team","טורקיה","",[228,12,12]],["austria-national-team","אוסטריה","",[228,36,36]],["poland-national-team","פולין","",[228,12,60]],["scotland-national-team","סקוטלנד","",[12,36,60]],["wales-national-team","ויילס","",[204,36,60]],["republic-of-ireland-national-team","אירלנד","",[12,108,60]],["northern-ireland-national-team","צפון אירלנד","",[36,60,132]],["czech-republic-national-team","צ'כיה","",[228,36,36]],["serbia-national-team","סרביה","",[204,36,60]],["ukraine-national-team","אוקראינה","",[60,108,180]],["greece-national-team","יוון","",[12,60,132]],["hungary-national-team","הונגריה","",[204,36,60]],["romania-national-team","רומניה","",[12,60,156]],["slovakia-national-team","סלובקיה","",[228,36,36]],["slovenia-national-team","סלובניה","",[132,204,60]],["bosnia-and-herzegovina-national-team","בוסניה","",[36,84,156]],["albania-national-team","אלבניה","",[204,60,60]],["north-macedonia-national-team","צפון מקדוניה","",[228,60,36]],["montenegro-national-team","מונטנגרו","",[228,36,36]],["kosovo-national-team","קוסובו","",[36,84,156]],["bulgaria-national-team","בולגריה","",[204,36,12]],["georgia-national-team","גאורגיה","",[204,12,60]],["armenia-national-team","ארמניה","",[12,36,132]],["azerbaijan-national-team","אזרבייג'ן","",[36,108,180]],["kazakhstan-national-team","קזחסטן","",[12,60,132]],["iceland-national-team","איסלנד","",[12,60,228]],["finland-national-team","פינלנד","",[12,84,156]],["estonia-national-team","אסטוניה","",[36,108,180]],["latvia-national-team","לטביה","",[156,60,60]],["lithuania-national-team","ליטא","",[20,40,110]],["belarus-national-team","בלארוס","",[228,180,36]],["moldova-national-team","מולדובה","",[204,36,36]],["cyprus-national-team","קפריסין","",[12,108,156]],["malta-national-team","מלטה","",[204,12,36]],["luxembourg-national-team","לוקסמבורג","",[84,180,228]],["liechtenstein-national-team","ליכטנשטיין","",[156,12,12]],["andorra-national-team","אנדורה","",[180,156,108]],["san-marino-national-team","סן מרינו","",[156,228,252]],["gibraltar-national-team","גיברלטר","",[228,12,36]],["faroe-islands-national-team","איי פארו","",[36,84,180]],["canada-national-team","קנדה","",[204,36,36]],["ecuador-national-team","אקוודור","",[12,36,84]],["paraguay-national-team","פרגוואי","",[12,108,156]],["panama-national-team","פנמה","",[36,36,60]],["haiti-national-team","האיטי","",[12,60,156]],["curacao-national-team","קוראסאו","",[228,180,36]],["australia-national-team","אוסטרליה","",[12,84,36]],["new-zealand-national-team","ניו זילנד","",[20,40,110]],["senegal-national-team","סנגל","",[228,60,36]],["egypt-national-team","מצרים","",[228,12,36]],["algeria-national-team","אלג'יריה","",[84,156,84]],["tunisia-national-team","תוניסיה","",[228,12,12]],["ghana-national-team","גאנה","",[12,156,60]],["cote-d-ivoire-national-team","חוף השנהב","",[60,180,156]],["cabo-verde-national-team","כף ורדה","",[36,36,108]],["congo-dr-national-team","קונגו","",[204,180,84]],["south-africa-national-team","דרום אפריקה","",[12,156,60]],["iran-national-team","איראן","",[228,36,36]],["iraq-national-team","עיראק","",[228,36,36]],["jordan-national-team","ירדן","",[204,12,36]],["qatar-national-team","קטאר","",[132,12,60]],["saudi-arabia-national-team","ערב הסעודית","סעודיה",[12,132,84]],["uzbekistan-national-team","אוזבקיסטן","",[12,60,36]]]],["מפעלים",[["cmp-copa-del-rey","גביע המלך","קופה דל ריי Copa del Rey",[36,36,60]],["cmp-supercopa-de-espana","הסופרקופה","סופר קופה Supercopa de España",[20,40,110]],["cmp-la-liga","לה ליגה","La Liga",[20,40,110]],["cmp-la-liga-2","ליגה 2","סגונדה La Liga 2",[12,204,204]],["cmp-primera-federacion","פרימרה פדרסיון","ליגה 3 Primera Federación",[36,36,60]]]]];
+const BY = {};
+const norm = t => (t || '').toLowerCase().replace(/[֑-ׇ]/g, '').replace(/["'`׳״\-־_.()]/g, ' ').replace(/\s+/g, ' ').trim();
+const skel = t => norm(t).replace(/[ךםןףץ]/g, ch => 'כמנפצ'['ךםןףץ'.indexOf(ch)]).replace(/[אויהע]/g, '');
+let SPI = 0;
+TEAMS.forEach(([g, list]) => list.forEach(([s, n, a, c]) => BY[s] = {name: n, rgb: c, group: g, i: SPI++, hay: norm(`${n} ${a} ${s}`), sk: skel(`${n} ${a}`)}));
+const ico = s => { const i = BY[s].i; return `background-position:${(i % 24) / 23 * 100}% ${Math.floor(i / 24) / 23 * 100}%`; };
+
+/* ---------- state ---------- */
+const T0 = t => ({t, name: ''});
+const ROW = (h, a) => ({home: T0(h), away: T0(a), hs: '', as: '', note: '', hl: false});
+const FROW = (h, a, time = '') => ({home: T0(h), away: T0(a), time, note: '', hl: false});
+const DEF = {
+  mode: 'photo',
+  photo: {preset: 'final', title: '', sub: '', pill: '', note: '', bar: 'score', home: T0('real-madrid'), away: T0('osasuna'), hs: '', as: '', center: '', bartext: '', side: 'home', fx: .5, fy: .25, zoom: 1,
+    goal: {side: 'home', scorer: '', minute: '', assist: '', pen: false}},
+  score: {tag: '', home: T0('barcelona'), away: T0('real-madrid'), hs: '', as: '', center: '', lines: '', foot: ''},
+  results: {title: '', sub: '', foot: '', rows: [ROW('barcelona', 'real-madrid')]},
+  fixtures: {title: 'משחקי היום', sub: 'יום שלישי · 15.12 · גביע המלך', foot: 'כל השעות לפי שעון ישראל', rows: [
+    FROW('es-zamora', 'real-betis', '20:00'),
+    FROW('es-ce-europa', 'malaga', '20:00'),
+    {...FROW('es-real-zaragoza', 'barcelona', '22:00'), hl: true},
+    FROW('es-fc-cartagena', 'sevilla', '22:00'),
+    FROW('es-antequera', 'villarreal', '22:00')]}
+};
+const SAMPLE = {
+  mode: 'photo',
+  photo: {preset: 'final', title: 'סיום: חמישייה בברנבאו', sub: 'שחקן המשחק: ארדה גולר', pill: 'שער, בישול וציון 10', note: 'אמבפה · ברנרדו · גולר · ויניסיוס · אספי',
+    bar: 'score', home: T0('real-madrid'), away: T0('osasuna'), hs: '5', as: '0', side: 'home'},
+  score: {tag: 'סיום · המחזור ה־16', home: T0('atletico-madrid'), away: T0('valencia'), hs: '2', as: '2',
+    lines: 'אתלטיקו מדריד: שער עצמי של קופטה · גרימלדו בבעיטה חופשית\nולנסיה: סאדיק · דנג\'ומה\nאדום להוגו דורו בסיום', foot: 'אתלטיקו מדריד: ארבעה משחקים בלי ניצחון'},
+  results: {title: 'סיכום השבת', sub: 'המחזור ה־16 בלה ליגה', rows: [
+    {...ROW('elche', 'sevilla'), hs: '0', as: '0', note: 'תיקו מאופס ביום שישי'},
+    {...ROW('levante', 'alaves'), hs: '3', as: '3', note: 'שלושער לראטקוב ושלושער לטוני מרטינס'},
+    {...ROW('villarreal', 'rayo-vallecano'), hs: '2', as: '0', note: 'פפה וגיי כבשו'},
+    {...ROW('malaga', 'barcelona'), hs: '0', as: '6', note: 'צמד לפרמין וצמד לז\'סוס', hl: true},
+    {...ROW('real-betis', 'racing'), hs: '1', as: '1', note: 'זאבירי הקדים, איסקו השווה'}]}
+};
+const blankLike = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, typeof v === 'boolean' ? false : v && typeof v === 'object' ? {...v} : '']));
+function merge(d, v) {
+  if (Array.isArray(d)) return Array.isArray(v) ? v.map(r => ({...blankLike(d[0]), ...r})) : d;
+  if (d && typeof d === 'object') { const o = {}; for (const k in d) o[k] = merge(d[k], v ? v[k] : undefined); return o; }
+  return v === undefined || v === null ? d : v;
+}
+const KEY = 'laliga246-cards-v1';
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem(KEY)) } catch (e) {}
+let S = merge(DEF, saved || SAMPLE);
+if (!['photo', 'score', 'results', 'fixtures'].includes(S.mode)) S.mode = 'photo';
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
+const getP = p => p.split('.').reduce((o, k) => o == null ? o : o[k], S);
+const setP = (p, v) => { const ks = p.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], S)[last] = v; };
+
+/* ---------- images ---------- */
+const logos = {}, custom = {};
+let photo = null, G = null;
+/* most crests are single files; a few rarely used leagues are bundled in packs/*.json */
+const PACK = {}, packs = {};
+function logo(slug) {
+  if (!logos[slug]) {
+    const im = new Image(); im.onload = schedule; logos[slug] = im;
+    const p = PACK[slug];
+    if (!p) im.src = 'logos/' + slug + '.png';
+    else {
+      packs[p] = packs[p] || fetch('packs/' + p + '.json').then(r => r.json()).catch(() => ({}));
+      packs[p].then(d => { if (d[slug]) im.src = d[slug] });
+    }
+  }
+  const im = logos[slug];
+  return im.complete && im.naturalWidth ? im : null;
+}
+function team(path) {
+  const v = getP(path);
+  if (!v) return {name: '', img: null, rgb: [20, 40, 110]};
+  if (v.t === 'other') return {name: v.name || '', img: custom[path] || badge(v.name), rgb: [20, 40, 110]};
+  const t = BY[v.t] || {name: '', rgb: [20, 40, 110]};
+  return {name: t.name, img: BY[v.t] ? logo(v.t) : null, rgb: t.rgb};
+}
+
+/* ---------- drawing ---------- */
+const cv = $('#cv'), x = cv.getContext('2d');
+let WARN = new Set();
+const F = (w, s) => `${w} ${s}px Rubik`;
+function fit(t, w, s, maxW, min = 20, label) {
+  x.font = F(w, s); const s0 = s;
+  while (s > min && x.measureText(t).width > maxW) { s -= 2; x.font = F(w, s) }
+  if (label && t && (s < s0 * .72 || x.measureText(t).width > maxW + 2)) WARN.add(`${label} ארוך מדי ויוצא קטן. כדאי לקצר.`);
+  return s;
+}
+function text(t, px, py, align, color, dir = 'rtl') { x.direction = dir; x.textAlign = align; x.textBaseline = 'alphabetic'; x.fillStyle = color; x.fillText(t, px, py) }
+function rr(x0, y0, x1, y1, r) { r = Math.min(r, (x1 - x0) / 2, (y1 - y0) / 2); x.beginPath(); x.moveTo(x0 + r, y0); x.arcTo(x1, y0, x1, y1, r); x.arcTo(x1, y1, x0, y1, r); x.arcTo(x0, y1, x0, y0, r); x.arcTo(x0, y0, x1, y0, r); x.closePath() }
+/* a round gold badge with the club's initial, for clubs without a crest */
+const badges = {};
+function badge(name) {
+  name = (name || '').trim(); if (!name) return null;
+  if (badges[name]) return badges[name];
+  const c = document.createElement('canvas'); c.width = c.height = 240; const b = c.getContext('2d');
+  b.beginPath(); b.arc(120, 120, 110, 0, Math.PI * 2); b.fillStyle = '#1b2a6b'; b.fill(); b.lineWidth = 10; b.strokeStyle = GOLD; b.stroke();
+  const word = name.split(/\s+/).sort((p, q) => q.length - p.length)[0];
+  b.font = F(900, 128); b.fillStyle = GOLD; b.textAlign = 'center'; b.textBaseline = 'middle'; b.direction = 'rtl';
+  b.fillText(word[0].toUpperCase(), 120, 130);
+  return badges[name] = c;
+}
+function crest(img, h, maxW) {
+  if (!img) return null;
+  let w = (img.naturalWidth || img.width) * h / (img.naturalHeight || img.height);
+  if (maxW && w > maxW) { h = h * maxW / w; w = maxW }
+  return {img, w, h};
+}
+function put(c, px, py, glow = true) {
+  if (!c) return;
+  if (!glow) { x.drawImage(c.img, px, py, c.w, c.h); return }
+  x.save(); x.shadowColor = 'rgba(255,255,255,.45)'; x.shadowBlur = 14; x.drawImage(c.img, px, py, c.w, c.h); x.restore();
+}
+function glowE(cx, cy, rx, ry, a) {
+  x.save(); x.translate(cx, cy); x.scale(1, ry / rx);
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `rgba(245,197,66,${a})`); g.addColorStop(1, 'rgba(245,197,66,0)');
+  x.fillStyle = g; x.fillRect(-rx, -rx, rx * 2, rx * 2); x.restore();
+}
+function navyBg() { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, NAVY2); g.addColorStop(1, NAVY); x.fillStyle = g; x.fillRect(0, 0, W, H) }
+function sig() {
+  const t = 'לה ליגה 24/6'; x.font = F(800, 30); const sw = x.measureText(t).width;
+  rr(W - 56 - sw - 36, 30, W - 56, 84, 12); x.fillStyle = NAVY; x.fill();
+  text(t, W - 74, 68, 'right', GOLD);
+}
+function footLine() { rr(W / 2 - 200, H - 30, W / 2 + 200, H - 24, 3); x.fillStyle = GOLD; x.fill() }
+function pill(t, cy, h, fill, color, s = 36, label) {
+  if (!t) return;
+  s = fit(t, 800, s, W - 220, 22, label);
+  const tw = x.measureText(t).width;
+  rr(W / 2 - tw / 2 - 32, cy, W / 2 + tw / 2 + 32, cy + h, h / 2); x.fillStyle = fill; x.fill();
+  text(t, W / 2, cy + h / 2 + s * 0.36, 'center', color);
+}
+function scores(hs, as, cy, size, dash, color) {
+  x.font = F(900, size); text(String(hs ?? ''), W / 2 + 95, cy, 'center', color, 'ltr'); text(String(as ?? ''), W / 2 - 95, cy, 'center', color, 'ltr');
+  x.font = F(800, dash); text('-', W / 2, cy - size * .1, 'center', GOLD, 'ltr');
+}
+
+function drawPhoto() {
+  const P = S.photo;
+  x.fillStyle = NAVY; x.fillRect(0, 0, W, H); G = null;
+  if (photo) {
+    const s = Math.max(W / photo.naturalWidth, PHH / photo.naturalHeight) * (+P.zoom || 1);
+    const dw = photo.naturalWidth * s, dh = photo.naturalHeight * s;
+    G = {dw, dh};
+    x.save(); x.beginPath(); x.rect(0, 0, W, PHH); x.clip();
+    x.drawImage(photo, -(dw - W) * (+P.fx), -(dh - PHH) * (+P.fy), dw, dh); x.restore();
+    const g = x.createLinearGradient(0, PHH - 300, 0, PHH);
+    g.addColorStop(0, 'rgba(8,14,40,0)'); g.addColorStop(.55, 'rgba(8,14,40,.6)'); g.addColorStop(1, NAVY);
+    x.fillStyle = g; x.fillRect(0, PHH - 300, W, 301);
+  } else {
+    const T = team('photo.' + P.side), c = T.rgb.map(v => Math.round(v * .85));
+    const g = x.createLinearGradient(0, 0, 0, H * .75);
+    g.addColorStop(0, `rgb(${c})`); g.addColorStop(1, NAVY); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(255,255,255,.05)';
+    for (let k = -6; k <= 6; k++) { x.beginPath(); x.moveTo(W / 2, 360); x.lineTo(W / 2 + k * 160 - 40, -50); x.lineTo(W / 2 + k * 160 + 40, -50); x.fill() }
+    glowE(W / 2, 380, 320, 290, .28);
+    const cr = crest(T.img, 430, 600);
+    if (cr) { x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 18; x.shadowOffsetX = 8; x.shadowOffsetY = 8; put(cr, W / 2 - cr.w / 2, 160 + (430 - cr.h) / 2, false); x.restore() }
+  }
+  const TY = 790;
+  if (P.title) {
+    fit(P.title, 900, 100, W - 120, 40, 'הכותרת');
+    x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 22; text(P.title, W / 2, TY, 'center', GOLD); x.restore();
+  }
+  if (P.sub) { fit(P.sub, 900, 66, W - 140, 30, 'השורה הלבנה'); text(P.sub, W / 2, TY + 105, 'center', '#fff') }
+  if (P.pill) pill(P.pill, TY + 140, 58, GOLD, NAVY, 36, 'התווית');
+  if (P.note) { fit(P.note, 700, 36, W - 140, 22, 'השורה הקטנה'); text(P.note, W / 2, TY + 258, 'center', SOFT) }
+  const by0 = 1120, by1 = 1250, cy = (by0 + by1) / 2;
+  rr(90, by0, W - 90, by1, 65); x.fillStyle = 'rgb(22,30,80)'; x.fill(); x.lineWidth = 4; x.strokeStyle = GOLD; x.stroke();
+  const hm = team('photo.home'), aw = team('photo.away');
+  const hc = crest(hm.img, 92, 120);
+  if (P.bar === 'text') {
+    const hw = hc ? hc.w : 0; put(hc, W - 130 - hw, cy - (hc ? hc.h : 0) / 2);
+    fit(P.bartext || '', 800, 36, W - 420, 22, 'שורת החדשות'); text(P.bartext || '', (W - 130 - hw - 30 + 150) / 2, cy + 12, 'center', '#fff');
+  } else {
+    const ac = crest(aw.img, 92, 120), hw = hc ? hc.w : 0, aww = ac ? ac.w : 0;
+    put(hc, W - 130 - hw, cy - (hc ? hc.h : 0) / 2); put(ac, 130, cy - (ac ? ac.h : 0) / 2);
+    fit(hm.name, 800, 30, 200, 18); text(hm.name, W - 130 - hw - 18, cy + 11, 'right', SOFT);
+    fit(aw.name, 800, 30, 200, 18); text(aw.name, 130 + aww + 18, cy + 11, 'left', SOFT);
+    if (P.bar === 'center') { fit(P.center || '', 900, 40, 300, 22, 'הטקסט באמצע הסרגל'); text(P.center || '', W / 2, cy + 14, 'center', GOLD) }
+    else scores(P.hs, P.as, cy + 35, 96, 80, '#fff');
+  }
+  sig(); footLine();
+}
+
+function drawScore() {
+  const P = S.score; navyBg(); glowE(W / 2, 470, 460, 250, .16);
+  if (P.tag) pill(P.tag, 150, 64, GOLD, NAVY, 36, 'התווית למעלה');
+  [['score.home', 810], ['score.away', 270]].forEach(([p, cx]) => {
+    const T = team(p), cr = crest(T.img, 230, 250);
+    if (cr) put(cr, cx - cr.w / 2, 330 + (230 - cr.h) / 2);
+    fit(T.name, 900, 50, 400, 26); text(T.name, cx, 640, 'center', '#fff');
+  });
+  if (P.center) { fit(P.center, 900, 96, 300, 30, 'הטקסט במקום התוצאה'); text(P.center, W / 2, 492, 'center', GOLD) }
+  else scores(P.hs, P.as, 505, 150, 90, GOLD);
+  let y = 770;
+  (P.lines || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 4).forEach(ln => { fit(ln, 700, 40, W - 120, 24, 'אחת השורות מתחת'); text(ln, W / 2, y, 'center', '#fff'); y += 64 });
+  if (P.foot) {
+    const s = fit(P.foot, 800, 36, W - 220, 22, 'השורה בתחתית'); const fw = x.measureText(P.foot).width;
+    rr(W / 2 - fw / 2 - 34, 1130, W / 2 + fw / 2 + 34, 1196, 33); x.fillStyle = 'rgb(32,46,100)'; x.fill(); text(P.foot, W / 2, 1163 + s * .36, 'center', GOLD);
+  }
+  sig(); footLine();
+}
+
+function drawResults() {
+  const P = S.results; navyBg(); glowE(W / 2, 90, 420, 210, .2);
+  fit(P.title || '', 900, 70, W - 140, 34, 'הכותרת'); text(P.title || '', W / 2, 170, 'center', '#fff');
+  if (P.sub) { fit(P.sub, 700, 34, W - 140, 22, 'השורה הצהובה'); text(P.sub, W / 2, 225, 'center', GOLD) }
+  const rows = P.rows.slice(0, 6), n = Math.max(rows.length, 1);
+  const bottom = H - (P.foot ? 120 : 70), gap = 16, rh = Math.min(190, (bottom - 265 - gap * (n - 1)) / n);
+  const top = 265 + Math.max(0, (bottom - 265 - n * rh - gap * (n - 1)) / 2);
+  rows.forEach((g, i) => {
+    const y = top + i * (rh + gap);
+    rr(60, y, W - 60, y + rh, 28); x.fillStyle = 'rgb(26,38,90)'; x.fill();
+    x.lineWidth = g.hl ? 3 : 2; x.strokeStyle = g.hl ? GOLD : 'rgb(60,76,140)'; x.stroke();
+    const cs = Math.min(rh * .5, 96), cy = y + rh * .40, base = `results.rows.${i}.`;
+    const hm = team(base + 'home'), aw = team(base + 'away');
+    const hc = crest(hm.img, cs, cs * 1.35), ac = crest(aw.img, cs, cs * 1.35);
+    const hw = hc ? hc.w : 0, aww = ac ? ac.w : 0;
+    put(hc, W - 100 - hw, cy - (hc ? hc.h : 0) / 2); put(ac, 100, cy - (ac ? ac.h : 0) / 2);
+    fit(hm.name, 800, 34, 230, 20); text(hm.name, W - 100 - hw - 22, cy + 12, 'right', '#fff');
+    fit(aw.name, 800, 34, 230, 20); text(aw.name, 100 + aww + 22, cy + 12, 'left', '#fff');
+    const ss = Math.min(rh * .36, 66); x.font = F(900, ss);
+    text(`${g.as ?? ''}  –  ${g.hs ?? ''}`.trim() || '–', W / 2, cy + ss * .36, 'center', GOLD, 'ltr');
+    if (g.note) { fit(g.note, 700, Math.min(rh * .17, 30), W - 200, 16, `השורה הקטנה במשחק ${i + 1}`); text(g.note, W / 2, y + rh - 22, 'center', SOFT) }
+  });
+  if (rows.length > 6) WARN.add('נכנסים עד 6 משחקים בכרטיס אחד.');
+  if (P.foot) { fit(P.foot, 800, 32, W - 140, 20, 'השורה בתחתית'); text(P.foot, W / 2, H - 66, 'center', GOLD) }
+  sig(); footLine();
+}
+
+function drawFixtures() {
+  const P = S.fixtures; navyBg(); glowE(W / 2, 90, 420, 210, .2);
+  fit(P.title || '', 900, 70, W - 140, 34, 'הכותרת'); text(P.title || '', W / 2, 170, 'center', '#fff');
+  if (P.sub) { fit(P.sub, 700, 34, W - 140, 22, 'השורה הצהובה'); text(P.sub, W / 2, 225, 'center', GOLD) }
+  const rows = P.rows.slice(0, 8), n = Math.max(rows.length, 1);
+  const bottom = H - (P.foot ? 120 : 70), gap = n > 6 ? 12 : 16, rh = Math.min(170, (bottom - 265 - gap * (n - 1)) / n);
+  const top = 265 + Math.max(0, (bottom - 265 - n * rh - gap * (n - 1)) / 2);
+  rows.forEach((g, i) => {
+    const y = top + i * (rh + gap), base = `fixtures.rows.${i}.`;
+    rr(60, y, W - 60, y + rh, Math.min(28, rh / 3)); x.fillStyle = 'rgb(26,38,90)'; x.fill();
+    x.lineWidth = g.hl ? 3 : 2; x.strokeStyle = g.hl ? GOLD : 'rgb(60,76,140)'; x.stroke();
+    const cy = y + (g.note ? rh * .42 : rh * .5), cs = Math.min(rh * (g.note ? .5 : .62), 96);
+    const hm = team(base + 'home'), aw = team(base + 'away');
+    const hc = crest(hm.img, cs, cs * 1.35), ac = crest(aw.img, cs, cs * 1.35);
+    const hw = hc ? hc.w : 0, aww = ac ? ac.w : 0, ns = Math.min(34, rh * .3);
+    put(hc, W - 100 - hw, cy - (hc ? hc.h : 0) / 2); put(ac, 100, cy - (ac ? ac.h : 0) / 2);
+    fit(hm.name, 800, ns, 230, 18); text(hm.name, W - 100 - hw - 20, cy + ns * .36, 'right', '#fff');
+    fit(aw.name, 800, ns, 230, 18); text(aw.name, 100 + aww + 20, cy + ns * .36, 'left', '#fff');
+    const ts = Math.min(rh * .4, 62); x.font = F(900, ts);
+    text((g.time || '').trim() || '–', W / 2, cy + ts * .36, 'center', GOLD, 'ltr');
+    if (g.note) { fit(g.note, 700, Math.min(rh * .17, 28), W - 200, 15, `השורה הקטנה במשחק ${i + 1}`); text(g.note, W / 2, y + rh - Math.min(18, rh * .14), 'center', SOFT) }
+  });
+  if (P.rows.length > 8) WARN.add('נכנסים עד 8 משחקים בכרטיס אחד.');
+  if (P.foot) { fit(P.foot, 800, 32, W - 140, 20, 'השורה בתחתית'); text(P.foot, W / 2, H - 66, 'center', GOLD) }
+  sig(); footLine();
+}
+
+/* ---------- render + checks ---------- */
+const mini = $('#mini'), mx = mini.getContext('2d');
+let raf = 0, ready = false;
+function schedule() { if (ready && !raf) raf = requestAnimationFrame(() => { raf = 0; render() }) }
+function render() {
+  WARN = new Set();
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.shadowColor = 'transparent';
+  ({photo: drawPhoto, score: drawScore, results: drawResults, fixtures: drawFixtures})[S.mode]();
+  mx.drawImage(cv, 0, 0, mini.width, mini.height);
+  checks();
+}
+const FULL = [[/אתלטיקו(?!\s+מדריד)/, 'אתלטיקו מדריד'], [/אתלטיק(?!ו)(?!\s+בילבאו)/, 'אתלטיק בילבאו'], [/דפורטיבו(?!\s+לה\s+קורוניה)/, 'דפורטיבו לה קורוניה'],
+  [/ראיו(?!\s+וייקאנו)/, 'ראיו וייקאנו'], [/רסינג(?!\s+סנטנדר)/, 'רסינג סנטנדר']];
+const SPELL = [['וילארריאל', 'ויאריאל'], ['וויאריאל', 'ויאריאל'], ['ויארריאל', 'ויאריאל'], ['ויאראל', 'ויאריאל'], ['אטלטיקו', 'אתלטיקו'], ['יאמאל', 'ימאל'],
+  ['ראפיניה', 'רפיניה'], ['רפיניא', 'רפיניה'], ['גרימאלדו', 'גרימלדו'], ['קוקוריה', 'קוקורייה'], ['הנצקו', "הנצ'קו"]];
+function texts() {
+  if (S.mode === 'photo') { const P = S.photo; return [P.title, P.sub, P.pill, P.note, P.bar === 'center' ? P.center : '', P.bar === 'text' ? P.bartext : ''] }
+  if (S.mode === 'score') { const P = S.score; return [P.tag, P.center, P.lines, P.foot] }
+  if (S.mode === 'fixtures') { const P = S.fixtures; return [P.title, P.sub, P.foot, ...P.rows.map(r => r.note)] }
+  const P = S.results; return [P.title, P.sub, P.foot, ...P.rows.map(r => r.note)];
+}
+function checks() {
+  const out = [...WARN], all = texts().filter(Boolean).join('\n');
+  const m = all.match(/(\d{1,3})\s*['׳’`](?![א-ת])/);
+  if (m) out.push(`דקות כותבים במילים: "בדקה ${m[1]}" ולא "${m[1]}'".`);
+  if (/[x×X]\s*[2-5](?!\d)|\b[2-5]\s*[x×X]\b/.test(all)) out.push('במקום x2 כותבים "צמד", ובמקום x3 "שלושער".');
+  if (/\*/.test(all)) out.push('כוכביות לא הופכות להדגשה בכרטיס. אפשר למחוק אותן.');
+  if (/📅/.test(all)) out.push('בלי האימוג׳י 📅, הוא מראה תאריך לא נכון.');
+  if (/ה\s*[-–]\s*VAR|ה\s+VAR|הVAR/.test(all)) out.push('כותבים "ה־VAR", עם מקף עליון.');
+  FULL.forEach(([re, full]) => { if (re.test(all)) out.push(`בכרטיס כותבים את השם המלא: "${full}".`) });
+  SPELL.forEach(([bad, good]) => { if (all.includes(bad)) out.push(`האיות המוסכם הוא "${good}" ולא "${bad}".`) });
+  if (S.mode === 'photo') {
+    if (photo && photo.naturalWidth < 1000) out.push(`התמונה ברוחב ${photo.naturalWidth} פיקסלים בלבד ותצא מטושטשת. עדיף תמונה ברוחב 1000 ומעלה.`);
+    if (S.photo.preset === 'goal' && !S.photo.goal.scorer) out.push('חסר שם הכובש.');
+    if (S.photo.preset === 'goal' && !photo) out.push('לכרטיס גול צריך תמונה אמיתית מהמשחק.');
+    if (S.photo.bar === 'score' && (S.photo.hs === '' || S.photo.as === '')) out.push('חסרה תוצאה בסרגל התחתון.');
+  }
+  if (S.mode === 'score' && !S.score.center && (S.score.hs === '' || S.score.as === '')) out.push('חסרה תוצאה.');
+  if (S.mode === 'fixtures') S.fixtures.rows.forEach((r, i) => {
+    const t = (r.time || '').trim();
+    if (!t) out.push(`חסרה שעה במשחק ${i + 1}.`);
+    else if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(t)) out.push(`שעה כותבים כמו 22:00 (משחק ${i + 1}).`);
+  });
+  $('#checks').innerHTML = out.length ? [...new Set(out)].slice(0, 6).map(t => `<li>${esc(t)}</li>`).join('') : '<li class="ok">הכרטיס תקין ומוכן לשמירה</li>';
+}
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+/* ---------- form ---------- */
+function teamHTML(path, label, scorePath) {
+  return `<div class="lab">${label}<div class="trow"><button type="button" class="pick" data-pick="${path}"><i class="ico"></i><span></span><i class="arrow" aria-hidden="true">⌄</i></button>` +
+    (scorePath ? `<div class="step"><button type="button" data-inc="${scorePath}" data-d="-1" aria-label="פחות שער">−</button><input inputmode="numeric" data-path="${scorePath}" aria-label="שערים"><button type="button" data-inc="${scorePath}" data-d="1" aria-label="עוד שער">+</button></div>` : '') +
+    `</div></div><div class="two other" data-other="${path}"><label>שם הקבוצה<input data-path="${path}.name"></label>` +
+    `<label>סמל (לא חובה)<input type="file" accept="image/*" data-crest="${path}"></label></div>`;
+}
+function mountTeams(root) { root.querySelectorAll('.team').forEach(el => { el.innerHTML = teamHTML(el.dataset.team, el.dataset.label, el.dataset.score) }) }
+function renderGames() {
+  $('#games').innerHTML = S.results.rows.map((g, i) => `<div class="game"><div class="gh"><b>משחק ${i + 1}</b>
+    <label class="check"><input type="checkbox" data-path="results.rows.${i}.hl">הדגשה</label>
+    <button type="button" class="x" data-del="${i}">מחיקה</button></div>
+    <div class="team" data-team="results.rows.${i}.home" data-label="בית (ימין)" data-score="results.rows.${i}.hs"></div>
+    <div class="team" data-team="results.rows.${i}.away" data-label="חוץ (שמאל)" data-score="results.rows.${i}.as"></div>
+    <label>שורה קטנה מתחת<input data-path="results.rows.${i}.note" placeholder="מי כבש, אדום, נתון"></label></div>`).join('');
+  mountTeams($('#games')); fill($('#games'));
+  $('#addgame').hidden = S.results.rows.length >= 6;
+}
+function renderFixes() {
+  $('#fixes').innerHTML = S.fixtures.rows.map((g, i) => `<div class="game"><div class="gh"><b>משחק ${i + 1}</b>
+    <label class="check"><input type="checkbox" data-path="fixtures.rows.${i}.hl">הדגשה</label>
+    <button type="button" class="x" data-delfix="${i}">מחיקה</button></div>
+    <div class="team" data-team="fixtures.rows.${i}.home" data-label="בית (ימין)"></div>
+    <div class="team" data-team="fixtures.rows.${i}.away" data-label="חוץ (שמאל)"></div>
+    <div class="two"><label>שעה<input data-path="fixtures.rows.${i}.time" inputmode="tel" placeholder="22:00"></label>
+    <label>שורה קטנה (לא חובה)<input data-path="fixtures.rows.${i}.note" placeholder="למשל: גביע המלך"></label></div></div>`).join('');
+  mountTeams($('#fixes')); fill($('#fixes'));
+  $('#addfix').hidden = S.fixtures.rows.length >= 8;
+}
+const DAYS = ['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'];
+function dateLabel(plus) { const d = new Date(); d.setDate(d.getDate() + plus); return `${DAYS[d.getDay()]} · ${d.getDate()}.${d.getMonth() + 1}` }
+function paintPick(btn) {
+  const t = getP(btn.dataset.pick + '.t'), ic = btn.querySelector('.ico'), known = BY[t];
+  ic.hidden = !known; if (known) ic.style.cssText = ico(t);
+  btn.querySelector('span').textContent = known ? known.name : (getP(btn.dataset.pick + '.name') || 'קבוצה שלא ברשימה');
+}
+const PH = {
+  goal: ['גול לריאל מדריד!', 'שם הכובש', 'בדקה 23', 'בישול: שם המבשל'],
+  final: ['סיום: כותרת קצרה', 'למשל: שחקן המשחק', 'נתון בולט מהמשחק', 'שורה קטנה נוספת'],
+  news: ['כותרת החדשות', 'הפרט החשוב', 'רשמי / לפי הדיווחים', 'שורה קטנה נוספת'],
+  pre: ['הערב בלה ליגה', 'שם המשחק', 'המחזור ה־17', 'שורה קטנה נוספת']
+};
+function fill(root = document) {
+  root.querySelectorAll('[data-path]').forEach(el => {
+    const v = getP(el.dataset.path);
+    if (el.type === 'checkbox') el.checked = !!v; else if (document.activeElement !== el) el.value = v ?? '';
+  });
+  root.querySelectorAll('[data-other]').forEach(el => el.classList.toggle('on', getP(el.dataset.other + '.t') === 'other'));
+  root.querySelectorAll('[data-pick]').forEach(paintPick);
+}
+function syncUI() {
+  const P = S.photo;
+  $$('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
+  $$('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== S.mode);
+  $$('#barmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === P.bar));
+  $$('#presets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === P.preset));
+  $$('[data-show]').forEach(el => el.hidden = el.dataset.show !== P.bar);
+  $('#goalcard').hidden = P.preset !== 'goal';
+  const hn = team('photo.home').name || 'בית', an = team('photo.away').name || 'חוץ';
+  $$('[data-gside]').forEach(b => { b.textContent = b.dataset.gside === 'home' ? hn : an; b.setAttribute('aria-pressed', b.dataset.gside === P.goal.side) });
+  $$('[data-side]').forEach(b => { b.textContent = b.dataset.side === 'home' ? hn : an; b.setAttribute('aria-pressed', b.dataset.side === P.side) });
+  const ph = PH[P.preset] || PH.final;
+  ['title', 'sub', 'pill', 'note'].forEach((k, i) => { const el = $(`[data-path="photo.${k}"]`); if (el) el.placeholder = ph[i] });
+  const inPhoto = S.mode === 'photo';
+  $('#phototools').hidden = !(inPhoto && photo);
+  $('#zoomrow').hidden = !photo; $('#siderow').hidden = !!photo;
+  $('#nophoto').hidden = !photo;
+  $('#photoinfo').textContent = photo ? `התמונה ברוחב ${photo.naturalWidth} פיקסלים.${photo.naturalWidth < 1000 ? ' קטנה מדי, תצא מטושטשת.' : ''}` : 'בלי תמונה יופיע סמל גדול של הקבוצה.';
+  if (!inPhoto || !photo) setPan(false);
+}
+function applyGoal() {
+  const P = S.photo, g = P.goal;
+  if (P.preset !== 'goal') return;
+  const T = team('photo.' + g.side).name;
+  const m = String(g.minute || '').trim();
+  P.title = T ? `גול ל${T}!` : 'גול!';
+  P.sub = g.scorer.trim();
+  P.pill = m ? (g.pen ? `מהנקודה בדקה ${m}` : `בדקה ${m}`) : (g.pen ? 'מהנקודה' : '');
+  P.note = g.assist.trim() ? `בישול: ${g.assist.trim()}` : '';
+  P.side = g.side;
+  fill($('[data-pane="photo"]'));
+}
+
+const form = $('#f');
+form.addEventListener('submit', e => e.preventDefault());
+form.addEventListener('input', e => {
+  const el = e.target;
+  if (!el.dataset.path) return;
+  let v = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.type === 'range') v = +v;
+  setP(el.dataset.path, v);
+  if (el.dataset.path.startsWith('photo.goal.')) applyGoal();
+  if (el.dataset.path.endsWith('.name')) $$(`[data-pick="${el.dataset.path.slice(0, -5)}"]`).forEach(paintPick);
+  keep(); schedule();
+});
+form.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'photo' && el.files[0]) { setPhotoFromBlob(el.files[0]); el.value = '' }
+  if (el.dataset.crest && el.files[0]) loadImg(el.files[0], im => { custom[el.dataset.crest] = im; schedule() });
+});
+function loadImg(blob, done) {
+  const url = URL.createObjectURL(blob), im = new Image();
+  im.onload = () => done(im); im.onerror = () => toast('לא הצלחתי לפתוח את התמונה.'); im.src = url;
+}
+function setPhotoFromBlob(blob, src = '') {
+  loadImg(blob, im => {
+    photo = im; photoSrc = src; Object.assign(S.photo, {fx: .5, fy: .25, zoom: 1}); keep(); fill(); syncUI(); schedule();
+    toast(im.naturalWidth < 1000 ? `התמונה קטנה (${im.naturalWidth} פיקסלים) ותצא מטושטשת` : 'התמונה נוספה. אפשר להזיז אותה עם "הזזת התמונה"');
+  });
+}
+form.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const P = S.photo;
+  if (b.dataset.pick) { openPicker(b.dataset.pick); return }
+  if (b.dataset.inc) {
+    const v = Math.max(0, (parseInt(getP(b.dataset.inc), 10) || 0) + +b.dataset.d);
+    setP(b.dataset.inc, String(v)); fill(b.closest('.team') || form); keep(); schedule(); return;
+  }
+  if (b.id === 'nophoto') { photo = null; photoSrc = ''; syncUI(); schedule(); return }
+  if (b.id === 'pastebtn') { pastePhoto(); return }
+  if (b.id === 'galbtn') { openGal(); return }
+  if (b.dataset.b) { P.bar = b.dataset.b; keep(); syncUI(); schedule(); return }
+  if (b.dataset.gside) { P.goal.side = b.dataset.gside; applyGoal(); keep(); syncUI(); schedule(); return }
+  if (b.dataset.side) { P.side = b.dataset.side; keep(); syncUI(); schedule(); return }
+  if (b.dataset.p) {
+    P.preset = b.dataset.p;
+    if (P.preset === 'goal') { P.bar = 'score'; applyGoal() }
+    if (P.preset === 'final') P.bar = 'score';
+    if (P.preset === 'news') P.bar = 'text';
+    if (P.preset === 'pre') P.bar = 'center';
+    keep(); fill(); syncUI(); schedule(); return;
+  }
+  if (b.id === 'addgame' && S.results.rows.length < 6) { S.results.rows.push(ROW('barcelona', 'real-madrid')); keep(); renderGames(); schedule(); return }
+  if (b.dataset.del) { S.results.rows.splice(+b.dataset.del, 1); keep(); renderGames(); schedule(); return }
+  if (b.id === 'addfix' && S.fixtures.rows.length < 8) {
+    const last = S.fixtures.rows[S.fixtures.rows.length - 1];
+    S.fixtures.rows.push(FROW('barcelona', 'real-madrid', last ? last.time : '')); keep(); renderFixes(); schedule(); return;
+  }
+  if (b.dataset.delfix) { S.fixtures.rows.splice(+b.dataset.delfix, 1); keep(); renderFixes(); schedule(); return }
+  if (b.dataset.date) {
+    const rest = (S.fixtures.sub || '').split(' · ').filter(p => !/^(יום \S+|שבת)$/.test(p) && !/^\d{1,2}\.\d{1,2}$/.test(p));
+    S.fixtures.sub = [dateLabel(+b.dataset.date), ...rest].join(' · '); keep(); fill(); schedule(); return;
+  }
+  if (b.dataset.clear) {
+    if (!b.classList.contains('arm')) { b.classList.add('arm'); b.dataset.t = b.textContent; b.textContent = 'בטוח? לחצו שוב'; setTimeout(() => { b.classList.remove('arm'); b.textContent = b.dataset.t }, 3000); return }
+    b.classList.remove('arm'); b.textContent = b.dataset.t;
+    const m = b.dataset.clear;
+    if (m === 'photo') Object.assign(P, {title: '', sub: '', pill: '', note: '', center: '', bartext: '', hs: '', as: '', goal: {...DEF.photo.goal}});
+    if (m === 'score') Object.assign(S.score, {tag: '', center: '', lines: '', foot: '', hs: '', as: ''});
+    if (m === 'results') { Object.assign(S.results, {title: '', sub: '', foot: '', rows: [ROW('barcelona', 'real-madrid')]}); renderGames() }
+    if (m === 'fixtures') { Object.assign(S.fixtures, {title: 'משחקי היום', sub: dateLabel(0), foot: '', rows: [FROW('barcelona', 'real-madrid')]}); renderFixes() }
+    keep(); fill(); syncUI(); schedule(); toast('נוקה');
+  }
+});
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.mode = b.dataset.mode; keep(); syncUI(); schedule();
+});
+
+/* ---------- team picker ---------- */
+const dlg = $('#picker'), q = $('#q'), plist = $('#plist');
+let pickPath = null;
+const row = (s, n, g) => `<button type="button" class="opt" data-slug="${s}">` +
+  (s === 'other' ? '<b class="plus">+</b>' : `<i class="ico" style="${ico(s)}"></i>`) + `<span>${n}</span>${g ? `<small>${g}</small>` : ''}</button>`;
+const OTHER = row('other', 'קבוצה שלא ברשימה (כותבים שם ומעלים סמל)', '');
+function renderPicker() {
+  const term = norm(q.value);
+  if (!term) {
+    plist.innerHTML = TEAMS.map(([g, list]) => `<h3>${g}</h3>` + list.map(([s, n]) => row(s, n, '')).join('')).join('') + '<h3>אחר</h3>' + OTHER;
+  } else {
+    const words = term.split(' '), sw = skel(q.value).split(' ').filter(w => w.length >= 3), hits = [];
+    TEAMS.forEach(([g, list]) => list.forEach(([s, n]) => {
+      const T = BY[s], exact = words.every(w => T.hay.includes(w));
+      if (exact || (sw.length && sw.every(w => T.sk.includes(w)))) hits.push([norm(n).startsWith(term) ? 0 : exact ? 1 : 2, s, n, g]);
+    }));
+    hits.sort((a, b) => a[0] - b[0]);
+    plist.innerHTML = (hits.length ? hits.slice(0, 80).map(([, s, n, g]) => row(s, n, g)).join('')
+      : '<p class="none">לא מצאתי קבוצה כזאת. אפשר לבחור "קבוצה שלא ברשימה" ולהעלות סמל.</p>') + OTHER;
+  }
+  plist.scrollTop = 0;
+}
+function openPicker(path) { pickPath = path; q.value = ''; renderPicker(); dlg.showModal(); setTimeout(() => q.focus(), 60) }
+function choose(slug) {
+  if (!pickPath) return;
+  setP(pickPath + '.t', slug);
+  $$(`[data-pick="${pickPath}"]`).forEach(paintPick);
+  $$(`[data-other="${pickPath}"]`).forEach(o => o.classList.toggle('on', slug === 'other'));
+  if (pickPath.startsWith('photo.')) { applyGoal(); syncUI() }
+  keep(); schedule(); dlg.close();
+}
+q.addEventListener('input', renderPicker);
+q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = plist.querySelector('.opt'); if (f) choose(f.dataset.slug) } });
+plist.addEventListener('click', e => { const b = e.target.closest('.opt'); if (b) choose(b.dataset.slug) });
+$('#pclose').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close() });
+
+/* ---------- photo: paste, drop, drag to place, pinch to zoom ---------- */
+async function pastePhoto() {
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.read) throw 0;
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => t.startsWith('image/'));
+      if (type) { setPhotoFromBlob(await item.getType(type)); return }
+    }
+    toast('אין תמונה בלוח. מעתיקים תמונה ואז לוחצים שוב.');
+  } catch (e) { toast('הדפדפן לא מאפשר הדבקה כאן. העלו מהגלריה.') }
+}
+document.addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (f && S.mode === 'photo') { e.preventDefault(); setPhotoFromBlob(f) }
+});
+const frame = $('#frame');
+frame.addEventListener('dragover', e => e.preventDefault());
+frame.addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) { S.mode = 'photo'; syncUI(); setPhotoFromBlob(f) } });
+let panOn = false;
+function setPan(on) { panOn = on; frame.classList.toggle('panning', on); $('#panhint').hidden = !on; $('#panbtn').classList.toggle('on', on); $('#panbtn').textContent = on ? '✓ סיום הזזה' : '✋ הזזת התמונה' }
+$('#panbtn').addEventListener('click', () => setPan(!panOn));
+$('#panreset').addEventListener('click', () => { Object.assign(S.photo, {fx: .5, fy: .25, zoom: 1}); keep(); fill(); schedule() });
+const ptrs = new Map(); let pinch = null;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+cv.addEventListener('pointerdown', e => { if (!panOn || !photo) return; cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY}); pinch = null });
+cv.addEventListener('pointermove', e => {
+  if (!panOn || !photo || !ptrs.has(e.pointerId) || !G) return;
+  const prev = ptrs.get(e.pointerId), k = W / cv.clientWidth, P = S.photo;
+  ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (ptrs.size === 1) {
+    if (G.dw > W) P.fx = clamp(P.fx - (e.clientX - prev.x) * k / (G.dw - W), 0, 1);
+    if (G.dh > PHH) P.fy = clamp(P.fy - (e.clientY - prev.y) * k / (G.dh - PHH), 0, 1);
+  } else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (!pinch) pinch = {d, z: +P.zoom || 1}; else P.zoom = clamp(pinch.z * d / pinch.d, 1, 3);
+  }
+  schedule();
+});
+const endPtr = e => { if (ptrs.delete(e.pointerId)) { pinch = null; keep(); fill($('[data-pane="photo"]')) } };
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', e => { if (!panOn || !photo) return; e.preventDefault(); S.photo.zoom = clamp((+S.photo.zoom || 1) * (e.deltaY < 0 ? 1.06 : .94), 1, 3); keep(); fill($('[data-pane="photo"]')); schedule() }, {passive: false});
+
+/* ---------- save, copy, toast ---------- */
+let toastT = 0;
+function toast(t) { const m = $('#msg'); m.textContent = t; m.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => m.classList.add('hide'), 3200) }
+const blob = (type, q) => new Promise(r => cv.toBlob(r, type, q));
+const fname = () => { const d = new Date(); return `laliga246-${d.getDate()}-${d.getMonth() + 1}-${d.getHours()}${String(d.getMinutes()).padStart(2, '0')}.jpg` };
+function manual() { $('#manualimg').src = cv.toDataURL('image/jpeg', .93); $('#manual').showModal() }
+$('#mclose').addEventListener('click', () => $('#manual').close());
+let dl = null;
+$('#save').addEventListener('click', async () => {
+  const b = await blob('image/jpeg', .93);
+  if (dl) {
+    try { await dl.save({filename: fname(), data: b}); toast('נשמר'); return }
+    catch (e) { if (e && e.code === 'declined') { toast('השמירה בוטלה'); return } if (e && e.code === 'rate_limited') { toast('רגע, נסו שוב בעוד כמה שניות'); return } }
+  }
+  try {
+    const file = new File([b], fname(), {type: 'image/jpeg'});
+    if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file]}); return }
+  } catch (e) { if (e && e.name === 'AbortError') return }
+  manual();
+});
+$('#copy').addEventListener('click', async () => {
+  try {
+    if (!window.ClipboardItem || !navigator.clipboard?.write) throw 0;
+    await navigator.clipboard.write([new ClipboardItem({'image/png': blob('image/png')})]);
+    toast('הועתק. מדביקים בוואטסאפ');
+  } catch (e) { manual() }
+});
+if (window.claude && claude.use) claude.use('downloads').then(d => { if (d) dl = d }).catch(() => {});
+const io = new IntersectionObserver(([en]) => { $('#minibtn').hidden = en.isIntersecting }, {threshold: .2});
+io.observe(cv);
+$('#minibtn').addEventListener('click', () => $('#frame').scrollIntoView({behavior: 'smooth', block: 'start'}));
+
+/* ---------- shared gallery ---------- */
+const CODEKEY = 'laliga246-team-code', gal = $('#gal');
+let gcode = '', gitems = null, photoSrc = '';
+try { gcode = localStorage.getItem(CODEKEY) || '' } catch (e) {}
+const gstatus = t => { $('#gstatus').textContent = t };
+async function api(method, qs, body) {
+  const r = await fetch('/api/gallery' + qs, {method, body, headers: {'x-team-code': gcode, ...(body ? {'content-type': 'application/octet-stream'} : {})}});
+  if (r.status === 401) { gcode = ''; try { localStorage.removeItem(CODEKEY) } catch (e) {} showGal(); throw new Error('code') }
+  if (!r.ok) throw new Error('http ' + r.status);
+  return r.json();
+}
+function showGal() {
+  $('#gcodef').hidden = !!gcode; $('#gmain').hidden = !gcode;
+  $('#gcur').hidden = !photo || photoSrc === 'gallery';
+}
+function openGal() {
+  showGal(); gal.showModal();
+  if (!gcode) setTimeout(() => $('#gcode').focus(), 60);
+  else if (!gitems) loadGal(); else renderGal();
+}
+$('#gclose').addEventListener('click', () => gal.close());
+$('#gcodef').addEventListener('submit', async e => {
+  e.preventDefault();
+  gcode = $('#gcode').value.trim(); if (!gcode) return;
+  try { await api('GET', '?action=check'); try { localStorage.setItem(CODEKEY, gcode) } catch (e) {} showGal(); loadGal() }
+  catch (err) { if (err.message === 'code') toast('הקוד לא נכון'); else toast('אין חיבור. נסו שוב') }
+});
+async function loadGal() {
+  gstatus('טוען…');
+  try { gitems = (await api('GET', '')).items; renderGal() }
+  catch (e) { if (e.message !== 'code') gstatus('לא הצלחתי לטעון את הגלריה. בדקו חיבור ונסו "רענון".') }
+}
+function renderGal() {
+  const g = $('#ggrid'); g.textContent = '';
+  gstatus(gitems.length ? `${gitems.length} תמונות. נגיעה בתמונה מכניסה אותה לכרטיס.` : 'עוד אין תמונות. העלו את הראשונה.');
+  for (const it of gitems) {
+    const d = document.createElement('div'); d.className = 'gtile'; d.dataset.id = it.id;
+    const pick = document.createElement('button'); pick.type = 'button'; pick.className = 'pick'; pick.setAttribute('aria-label', 'בחירת התמונה');
+    const im = document.createElement('img'); im.loading = 'lazy'; im.alt = ''; im.src = it.thumb || it.full; pick.append(im);
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'gdel'; x.textContent = '🗑'; x.setAttribute('aria-label', 'מחיקה מהגלריה');
+    d.append(pick, x); g.append(d);
+  }
+}
+$('#ggrid').addEventListener('click', async e => {
+  const tile = e.target.closest('.gtile'); if (!tile) return;
+  const it = gitems.find(i => i.id === tile.dataset.id); if (!it) return;
+  const x = e.target.closest('.gdel');
+  if (x) {
+    if (!x.classList.contains('arm')) { x.classList.add('arm'); x.textContent = 'למחוק?'; setTimeout(() => { x.classList.remove('arm'); x.textContent = '🗑' }, 3000); return }
+    tile.classList.add('busy');
+    try { await api('DELETE', '?id=' + it.id); gitems = gitems.filter(i => i !== it); renderGal(); toast('נמחקה מהגלריה') }
+    catch (err) { tile.classList.remove('busy'); if (err.message !== 'code') toast('המחיקה נכשלה') }
+    return;
+  }
+  if (!e.target.closest('.pick')) return;
+  tile.classList.add('busy');
+  try {
+    const r = await fetch(it.full); if (!r.ok) throw 0;
+    const blob = await r.blob(); gal.close(); setPhotoFromBlob(blob, 'gallery');
+    if (S.mode !== 'photo') { S.mode = 'photo'; keep(); syncUI() }
+  } catch (err) { toast('לא הצלחתי לפתוח את התמונה') }
+  tile.classList.remove('busy');
+});
+function decode(blob) {
+  return new Promise((ok, no) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u });
+}
+function jpeg(im, max, q) {
+  const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', q));
+}
+async function upload(blobs) {
+  let done = 0, bad = 0;
+  for (const b of blobs) {
+    gstatus(`מעלה ${done + bad + 1} מתוך ${blobs.length}…`);
+    try {
+      const im = b instanceof HTMLImageElement ? b : await decode(b);
+      const id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+      await api('POST', `?id=${id}&kind=full`, await jpeg(im, 2000, .86));
+      await api('POST', `?id=${id}&kind=thumb`, await jpeg(im, 360, .72));
+      done++;
+    } catch (e) { if (e.message === 'code') return; bad++ }
+  }
+  await loadGal();
+  toast(bad ? `הועלו ${done}, נכשלו ${bad}` : done === 1 ? 'התמונה נוספה לגלריה' : `נוספו ${done} תמונות לגלריה`);
+}
+$('#gfiles').addEventListener('change', e => { const f = [...e.target.files].filter(f => f.type.startsWith('image/') || !f.type); e.target.value = ''; if (f.length) upload(f) });
+$('#gcur').addEventListener('click', () => { if (photo) { upload([photo]); photoSrc = 'gallery'; showGal() } });
+$('#grefresh').addEventListener('click', loadGal);
+
+/* ---------- start ---------- */
+mountTeams(form); renderGames(); renderFixes(); fill(); syncUI();
+Promise.all([700, 800, 900].map(w => document.fonts.load(F(w, 40), 'אבג 12'))).catch(() => {}).then(() => { ready = true; render() });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,2072 @@
+{
+"athletic-club": [
+1.0,
+"logos/brazil/Athletic.svg",
+"spain-la-liga-2026-2027"
+],
+"atletico-madrid": [
+1.08,
+"logos/spain/Atletico_Madrid.svg",
+"spain-la-liga-2026-2027"
+],
+"barcelona": [
+1.08,
+"logos/spain/Barcelona.svg",
+"spain-la-liga-2026-2027"
+],
+"celta": [
+1.08,
+"logos/spain/Celta.svg",
+"spain-la-liga-2026-2027"
+],
+"deportivo-la-coruna": [
+1.08,
+"logos/spain/Deportivo_La_Coru\u00f1a.svg",
+"spain-la-liga-2026-2027"
+],
+"elche": [
+1.08,
+"logos/spain/Elche.svg",
+"spain-la-liga-2026-2027"
+],
+"espanyol": [
+1.08,
+"logos/spain/Espanyol.svg",
+"spain-la-liga-2026-2027"
+],
+"getafe": [
+1.08,
+"logos/spain/Getafe.svg",
+"spain-la-liga-2026-2027"
+],
+"levante": [
+1.08,
+"logos/spain/Levante.svg",
+"spain-la-liga-2026-2027"
+],
+"malaga": [
+1.08,
+"logos/spain/M\u00e1laga.svg",
+"spain-la-liga-2026-2027"
+],
+"osasuna": [
+1.08,
+"logos/spain/Osasuna.svg",
+"spain-la-liga-2026-2027"
+],
+"racing": [
+1.0,
+"logos/argentina/Racing.svg",
+"spain-la-liga-2026-2027"
+],
+"rayo-vallecano": [
+1.08,
+"logos/spain/Rayo_Vallecano.svg",
+"spain-la-liga-2026-2027"
+],
+"real-betis": [
+1.08,
+"logos/spain/Real_Betis.svg",
+"spain-la-liga-2026-2027"
+],
+"real-madrid": [
+1.08,
+"logos/spain/Real_Madrid.svg",
+"spain-la-liga-2026-2027"
+],
+"real-sociedad": [
+1.08,
+"logos/spain/Real_Sociedad.svg",
+"spain-la-liga-2026-2027"
+],
+"sevilla": [
+1.08,
+"logos/spain/Sevilla.svg",
+"spain-la-liga-2026-2027"
+],
+"valencia": [
+1.08,
+"logos/spain/Valencia.svg",
+"spain-la-liga-2026-2027"
+],
+"villarreal": [
+1.08,
+"logos/spain/Villarreal.svg",
+"spain-la-liga-2026-2027"
+],
+"alaves": [
+0.8,
+"logos/portugal/CD_Aves.svg",
+"spain-la-liga-2026-2027"
+],
+"albacete": [
+1.08,
+"logos/spain/Albacete.svg",
+"spain-la-liga-2-2026-2027"
+],
+"almeria": [
+1.08,
+"logos/spain/Almer\u00eda.svg",
+"spain-la-liga-2-2026-2027"
+],
+"burgos": [
+1.08,
+"logos/spain/Burgos_CF.svg",
+"spain-la-liga-2-2026-2027"
+],
+"cadiz": [
+1.08,
+"logos/spain/C\u00e1diz_CF.svg",
+"spain-la-liga-2-2026-2027"
+],
+"castellon": [
+1.08,
+"logos/spain/Castell\u00f3n.svg",
+"spain-la-liga-2-2026-2027"
+],
+"ceuta": [
+1.08,
+"logos/spain/Ceuta.svg",
+"spain-la-liga-2-2026-2027"
+],
+"cordoba": [
+1.08,
+"logos/spain/C\u00f3rdoba.svg",
+"spain-la-liga-2-2026-2027"
+],
+"eibar": [
+1.08,
+"logos/spain/Eibar.svg",
+"spain-la-liga-2-2026-2027"
+],
+"eldense": [
+1.08,
+"logos/spain/CD_Eldense.svg",
+"spain-la-liga-2-2026-2027"
+],
+"fc-andorra": [
+1.08,
+"logos/spain/FC_Andorra.svg",
+"spain-la-liga-2-2026-2027"
+],
+"girona": [
+1.08,
+"logos/spain/Girona.svg",
+"spain-la-liga-2-2026-2027"
+],
+"granada": [
+1.08,
+"logos/spain/Granada.svg",
+"spain-la-liga-2-2026-2027"
+],
+"las-palmas": [
+1.08,
+"logos/spain/Las_Palmas.svg",
+"spain-la-liga-2-2026-2027"
+],
+"leganes": [
+1.08,
+"logos/spain/Legan\u00e9s.svg",
+"spain-la-liga-2-2026-2027"
+],
+"mallorca": [
+1.08,
+"logos/spain/Mallorca.svg",
+"spain-la-liga-2-2026-2027"
+],
+"oviedo": [
+1.08,
+"logos/spain/Oviedo.svg",
+"spain-la-liga-2-2026-2027"
+],
+"sabadell": [
+1.08,
+"logos/spain/Sabadell.svg",
+"spain-la-liga-2-2026-2027"
+],
+"sporting-gijon": [
+1.08,
+"logos/spain/Sporting_Gij\u00f3n.svg",
+"spain-la-liga-2-2026-2027"
+],
+"tenerife": [
+1.08,
+"logos/spain/Tenerife.svg",
+"spain-la-liga-2-2026-2027"
+],
+"valladolid": [
+0.88,
+"logos/spain/Real_Valladolid.svg",
+"spain-la-liga-2-2026-2027"
+],
+"arsenal": [
+1.0,
+"logos/england/Arsenal.svg",
+"ucl-champions-league-2025-2026"
+],
+"aston-villa": [
+1.0,
+"logos/england/Aston_Villa.svg",
+"ucl-champions-league-2025-2026"
+],
+"liverpool": [
+1.0,
+"logos/england/Liverpool_FC.svg",
+"ucl-champions-league-2025-2026"
+],
+"manchester-city": [
+1.0,
+"logos/england/Manchester_City.svg",
+"ucl-champions-league-2025-2026"
+],
+"manchester-united": [
+1.0,
+"logos/england/Manchester_United.svg",
+"ucl-champions-league-2025-2026"
+],
+"chelsea": [
+1.08,
+"logos/england/Chelsea.svg",
+"english-premier-league-2026-2027"
+],
+"tottenham": [
+1.08,
+"logos/england/Tottenham.svg",
+"english-premier-league-2026-2027"
+],
+"newcastle": [
+1.08,
+"logos/england/Newcastle.svg",
+"english-premier-league-2026-2027"
+],
+"brentford": [
+1.08,
+"logos/england/Brentford.svg",
+"english-premier-league-2026-2027"
+],
+"brighton": [
+1.0,
+"logos/england/Brighton.svg",
+"uefa-conference-league-2025-2026"
+],
+"bournemouth": [
+1.0,
+"logos/england/Bournemouth.svg",
+"uefa-europa-league-2025-2026"
+],
+"crystal-palace": [
+1.0,
+"logos/england/Crystal_Palace.svg",
+"uefa-europa-league-2025-2026"
+],
+"everton": [
+1.08,
+"logos/england/Everton.svg",
+"english-premier-league-2026-2027"
+],
+"fulham": [
+1.08,
+"logos/england/Fulham.svg",
+"english-premier-league-2026-2027"
+],
+"leeds-united": [
+1.08,
+"logos/england/Leeds_United.svg",
+"english-premier-league-2026-2027"
+],
+"nottingham-forest": [
+1.08,
+"logos/england/Nottingham_Forest.svg",
+"english-premier-league-2026-2027"
+],
+"sunderland": [
+1.0,
+"logos/england/Sunderland.svg",
+"uefa-europa-league-2025-2026"
+],
+"west-ham": [
+1.08,
+"logos/england/West_Ham.svg",
+"england-efl-championship-2026-2027"
+],
+"wolves": [
+0.727,
+"logos/finland/Ilves.svg",
+"england-efl-championship-2026-2027"
+],
+"coventry-city": [
+1.08,
+"logos/england/Coventry_City.svg",
+"english-premier-league-2026-2027"
+],
+"hull-city": [
+1.08,
+"logos/england/Hull_City.svg",
+"english-premier-league-2026-2027"
+],
+"ipswich": [
+1.08,
+"logos/england/Ipswich.svg",
+"english-premier-league-2026-2027"
+],
+"birmingham": [
+0.88,
+"logos/england/Birmingham_City.svg",
+"england-efl-championship-2026-2027"
+],
+"blackburn-rovers": [
+1.08,
+"logos/england/Blackburn_Rovers.svg",
+"england-efl-championship-2026-2027"
+],
+"bolton": [
+0.833,
+"logos/ukraine/Obolon.svg",
+"england-efl-championship-2026-2027"
+],
+"bristol-city": [
+1.08,
+"logos/england/Bristol_City.svg",
+"england-efl-championship-2026-2027"
+],
+"burnley": [
+1.08,
+"logos/england/Burnley.svg",
+"england-efl-championship-2026-2027"
+],
+"cardiff-city": [
+1.08,
+"logos/england/Cardiff_City.svg",
+"england-efl-championship-2026-2027"
+],
+"charlton": [
+0.857,
+"logos/france/FC_Chalon.svg",
+"england-efl-championship-2026-2027"
+],
+"derby-county": [
+1.08,
+"logos/england/Derby_County.svg",
+"england-efl-championship-2026-2027"
+],
+"lincoln-city": [
+1.08,
+"logos/england/Lincoln_City.svg",
+"england-efl-championship-2026-2027"
+],
+"middlesbrough": [
+1.08,
+"logos/england/Middlesbrough.svg",
+"england-efl-championship-2026-2027"
+],
+"millwall": [
+1.08,
+"logos/england/Millwall.svg",
+"england-efl-championship-2026-2027"
+],
+"norwich-city": [
+1.08,
+"logos/england/Norwich_City.svg",
+"england-efl-championship-2026-2027"
+],
+"portsmouth": [
+1.08,
+"logos/england/Portsmouth.svg",
+"england-efl-championship-2026-2027"
+],
+"preston-north-end": [
+1.08,
+"logos/england/Preston_North_End.svg",
+"england-efl-championship-2026-2027"
+],
+"queens-park-rangers": [
+1.08,
+"logos/england/Queens_Park_Rangers.svg",
+"england-efl-championship-2026-2027"
+],
+"sheffield-united": [
+1.08,
+"logos/england/Sheffield_United.svg",
+"england-efl-championship-2026-2027"
+],
+"southampton": [
+1.08,
+"logos/england/Southampton.svg",
+"england-efl-championship-2026-2027"
+],
+"stoke-city": [
+1.08,
+"logos/england/Stoke_City.svg",
+"england-efl-championship-2026-2027"
+],
+"swansea-city": [
+1.08,
+"logos/england/Swansea_City.svg",
+"england-efl-championship-2026-2027"
+],
+"watford": [
+1.08,
+"logos/england/Watford.svg",
+"england-efl-championship-2026-2027"
+],
+"west-bromwich-albion": [
+1.08,
+"logos/england/West_Bromwich_Albion.svg",
+"england-efl-championship-2026-2027"
+],
+"wrexham": [
+1.08,
+"logos/england/Wrexham_AFC.svg",
+"england-efl-championship-2026-2027"
+],
+"bayern-munchen": [
+1.0,
+"logos/germany/Bayern_M\u00fcnchen.svg",
+"ucl-champions-league-2025-2026"
+],
+"borussia-dortmund": [
+1.0,
+"logos/germany/Borussia_Dortmund.svg",
+"ucl-champions-league-2025-2026"
+],
+"bayer-leverkusen": [
+1.0,
+"logos/germany/Bayer_Leverkusen.svg",
+"uefa-europa-league-2025-2026"
+],
+"rb-leipzig": [
+1.0,
+"logos/germany/RB_Leipzig.svg",
+"ucl-champions-league-2025-2026"
+],
+"vfb-stuttgart": [
+1.0,
+"logos/germany/VfB_Stuttgart.svg",
+"ucl-champions-league-2025-2026"
+],
+"eintracht-frankfurt": [
+1.08,
+"logos/germany/Eintracht_Frankfurt.svg",
+"germany-bundesliga-2026-2027"
+],
+"borussia-monchengladbach": [
+1.08,
+"logos/germany/Borussia_M\u00f6nchengladbach.svg",
+"germany-bundesliga-2026-2027"
+],
+"hoffenheim": [
+1.0,
+"logos/germany/Hoffenheim.svg",
+"uefa-europa-league-2025-2026"
+],
+"freiburg": [
+1.0,
+"logos/germany/Freiburg.svg",
+"uefa-conference-league-2025-2026"
+],
+"wolfsburg": [
+1.08,
+"logos/germany/Wolfsburg.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"werder-bremen": [
+1.08,
+"logos/germany/Werder_Bremen.svg",
+"germany-bundesliga-2026-2027"
+],
+"union-berlin": [
+1.08,
+"logos/germany/Union_Berlin.svg",
+"germany-bundesliga-2026-2027"
+],
+"mainz-05": [
+1.08,
+"logos/germany/Mainz_05.svg",
+"germany-bundesliga-2026-2027"
+],
+"augsburg": [
+1.08,
+"logos/germany/Augsburg.svg",
+"germany-bundesliga-2026-2027"
+],
+"koln": [
+0.727,
+"logos/denmark/Kolding_IF.svg",
+"germany-bundesliga-2026-2027"
+],
+"hamburger-sv": [
+1.08,
+"logos/germany/Hamburger_SV.svg",
+"germany-bundesliga-2026-2027"
+],
+"schalke-04": [
+1.08,
+"logos/germany/Schalke_04.svg",
+"germany-bundesliga-2026-2027"
+],
+"st-pauli": [
+1.08,
+"logos/germany/St_Pauli.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"fc-heidenheim": [
+1.08,
+"logos/germany/FC_Heidenheim.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"vfl-bochum": [
+1.08,
+"logos/germany/VfL_Bochum.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"paderborn": [
+1.08,
+"logos/germany/SC_Paderborn.svg",
+"germany-bundesliga-2026-2027"
+],
+"sv-elversberg": [
+1.08,
+"logos/germany/SV_Elversberg.svg",
+"germany-bundesliga-2026-2027"
+],
+"1-fc-magdeburg": [
+1.08,
+"logos/germany/1._FC_Magdeburg.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"arminia-bielefeld": [
+1.08,
+"logos/germany/Arminia_Bielefeld.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"darmstadt": [
+0.937,
+"logos/germany/SV_Darmstadt_98.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"dynamo-dresden": [
+1.08,
+"logos/germany/Dynamo_Dresden.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"eintracht-braunschweig": [
+1.08,
+"logos/germany/Eintracht_Braunschweig.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"energie-cottbus": [
+1.08,
+"logos/germany/Energie_Cottbus.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"fc-kaiserslautern": [
+1.08,
+"logos/germany/FC_Kaiserslautern.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"fc-nurnberg": [
+1.08,
+"logos/germany/FC_N\u00fcrnberg.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"hannover-96": [
+1.08,
+"logos/germany/Hannover_96.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"hertha-bsc": [
+1.08,
+"logos/germany/Hertha_BSC.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"holstein-kiel": [
+1.08,
+"logos/germany/Holstein_Kiel.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"karlsruher": [
+1.08,
+"logos/germany/Karlsruher_SC.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"osnabruck": [
+1.08,
+"logos/germany/Osnabr\u00fcck.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"spvgg-greuther-furth": [
+1.08,
+"logos/germany/SpVgg_Greuther_F\u00fcrth.svg",
+"germany-2-bundesliga-2026-2027"
+],
+"inter": [
+1.0,
+"logos/italy/Inter.svg",
+"ucl-champions-league-2025-2026"
+],
+"milan": [
+1.0,
+"logos/italy/Milan.svg",
+"uefa-europa-league-2025-2026"
+],
+"juventus": [
+1.0,
+"logos/italy/Juventus.svg",
+"uefa-europa-league-2025-2026"
+],
+"napoli": [
+1.0,
+"logos/italy/Napoli.svg",
+"ucl-champions-league-2025-2026"
+],
+"roma": [
+1.0,
+"logos/italy/AS_Roma.svg",
+"ucl-champions-league-2025-2026"
+],
+"lazio": [
+1.08,
+"logos/italy/Lazio.svg",
+"italy-serie-a-2025-2026"
+],
+"atalanta": [
+1.0,
+"logos/italy/Atalanta.svg",
+"uefa-conference-league-2025-2026"
+],
+"fiorentina": [
+1.08,
+"logos/italy/Fiorentina.svg",
+"italy-serie-a-2025-2026"
+],
+"bologna": [
+1.08,
+"logos/italy/Bologna.svg",
+"italy-serie-a-2025-2026"
+],
+"como-1907": [
+1.0,
+"logos/italy/Como_1907.svg",
+"ucl-champions-league-2025-2026"
+],
+"torino": [
+1.08,
+"logos/italy/Torino.svg",
+"italy-serie-a-2025-2026"
+],
+"genoa": [
+1.08,
+"logos/italy/Genoa.svg",
+"italy-serie-a-2025-2026"
+],
+"udinese": [
+1.08,
+"logos/italy/Udinese.svg",
+"italy-serie-a-2025-2026"
+],
+"cagliari": [
+1.08,
+"logos/italy/Cagliari.svg",
+"italy-serie-a-2025-2026"
+],
+"lecce": [
+1.08,
+"logos/italy/Lecce.svg",
+"italy-serie-a-2025-2026"
+],
+"parma": [
+1.08,
+"logos/italy/Parma.svg",
+"italy-serie-a-2025-2026"
+],
+"sassuolo": [
+1.08,
+"logos/italy/Sassuolo.svg",
+"italy-serie-a-2025-2026"
+],
+"monza": [
+1.08,
+"logos/italy/AC_Monza.svg",
+"italy-serie-a-2025-2026"
+],
+"venezia": [
+1.08,
+"logos/italy/Venezia.svg",
+"italy-serie-a-2025-2026"
+],
+"frosinone": [
+1.08,
+"logos/italy/Frosinone_Calcio.svg",
+"italy-serie-a-2025-2026"
+],
+"verona": [
+0.794,
+"logos/italy/Derthona.svg",
+"italy-serie-b-2025-2026"
+],
+"empoli": [
+1.08,
+"logos/italy/Empoli.svg",
+"italy-serie-b-2025-2026"
+],
+"cremonese": [
+1.08,
+"logos/italy/Cremonese.svg",
+"italy-serie-b-2025-2026"
+],
+"pisa": [
+1.08,
+"logos/italy/Pisa.svg",
+"italy-serie-b-2025-2026"
+],
+"palermo": [
+1.08,
+"logos/italy/Palermo.svg",
+"italy-serie-b-2025-2026"
+],
+"sampdoria": [
+1.08,
+"logos/italy/Sampdoria.svg",
+"italy-serie-b-2025-2026"
+],
+"arezzo": [
+1.08,
+"logos/italy/Arezzo.svg",
+"italy-serie-b-2025-2026"
+],
+"ascoli": [
+1.08,
+"logos/italy/Ascoli.svg",
+"italy-serie-b-2025-2026"
+],
+"benevento": [
+1.08,
+"logos/italy/Benevento.svg",
+"italy-serie-b-2025-2026"
+],
+"carrarese": [
+1.08,
+"logos/italy/Carrarese_Calcio.svg",
+"italy-serie-b-2025-2026"
+],
+"catanzaro": [
+1.08,
+"logos/italy/Catanzaro.svg",
+"italy-serie-b-2025-2026"
+],
+"cesena": [
+1.08,
+"logos/italy/Cesena_FC.svg",
+"italy-serie-b-2025-2026"
+],
+"juve-stabia": [
+1.08,
+"logos/italy/Juve_Stabia.svg",
+"italy-serie-b-2025-2026"
+],
+"mantova-1911": [
+1.08,
+"logos/italy/Mantova_1911.svg",
+"italy-serie-b-2025-2026"
+],
+"modena": [
+1.08,
+"logos/italy/Modena.svg",
+"italy-serie-b-2025-2026"
+],
+"padova": [
+1.08,
+"logos/italy/Padova.svg",
+"italy-serie-b-2025-2026"
+],
+"suditrol": [
+1.08,
+"logos/italy/Suditrol.svg",
+"italy-serie-b-2025-2026"
+],
+"us-avellino-1912": [
+1.08,
+"logos/italy/US_Avellino_1912.svg",
+"italy-serie-b-2025-2026"
+],
+"vicenza": [
+1.08,
+"logos/italy/Vicenza.svg",
+"italy-serie-b-2025-2026"
+],
+"virtus-entella": [
+1.08,
+"logos/italy/Virtus_Entella.svg",
+"italy-serie-b-2025-2026"
+],
+"paris-saint-germain": [
+1.0,
+"logos/france/PSG.svg",
+"ucl-champions-league-2025-2026"
+],
+"marseille": [
+1.0,
+"logos/france/Marseille.svg",
+"uefa-europa-league-2025-2026"
+],
+"as-monaco": [
+1.0,
+"logos/france/AS_Monaco.svg",
+"uefa-conference-league-2025-2026"
+],
+"lille": [
+1.0,
+"logos/france/Lille.svg",
+"ucl-champions-league-2025-2026"
+],
+"lyon": [
+0.75,
+"logos/france/RC_Lons.svg",
+"uefa-europa-league-2025-2026"
+],
+"rc-lens": [
+1.0,
+"logos/france/RC_Lens.svg",
+"ucl-champions-league-2025-2026"
+],
+"rennes": [
+1.0,
+"logos/france/Rennes.svg",
+"uefa-europa-league-2025-2026"
+],
+"nice": [
+1.08,
+"logos/france/Nice.svg",
+"france-ligue-1-2025-2026"
+],
+"rc-strasbourg-alsace": [
+1.08,
+"logos/france/RC_Strasbourg_Alsace.svg",
+"france-ligue-1-2025-2026"
+],
+"toulouse": [
+1.08,
+"logos/france/Toulouse.svg",
+"france-ligue-1-2025-2026"
+],
+"brest": [
+1.08,
+"logos/france/AS_Brest.svg",
+"france-ligue-1-2025-2026"
+],
+"nantes": [
+1.08,
+"logos/france/Nantes.svg",
+"france-ligue-2-2025-2026"
+],
+"angers": [
+1.08,
+"logos/france/Angers.svg",
+"france-ligue-1-2025-2026"
+],
+"auxerre": [
+1.08,
+"logos/france/Auxerre.svg",
+"france-ligue-1-2025-2026"
+],
+"le-havre-ac": [
+1.08,
+"logos/france/Le_Havre_AC.svg",
+"france-ligue-1-2025-2026"
+],
+"le-mans": [
+1.08,
+"logos/france/Le_Mans_FC.svg",
+"france-ligue-1-2025-2026"
+],
+"lorient": [
+1.08,
+"logos/france/Lorient_FC.svg",
+"france-ligue-1-2025-2026"
+],
+"paris-fc": [
+1.08,
+"logos/france/Paris_FC.svg",
+"france-ligue-1-2025-2026"
+],
+"troyes": [
+1.08,
+"logos/france/Troyes.svg",
+"france-ligue-1-2025-2026"
+],
+"montpellier": [
+1.08,
+"logos/france/Montpellier.svg",
+"france-ligue-2-2025-2026"
+],
+"as-saint-etienne": [
+1.08,
+"logos/france/AS_Saint-\u00c9tienne.svg",
+"france-ligue-2-2025-2026"
+],
+"stade-de-reims": [
+1.08,
+"logos/france/Stade_de_Reims.svg",
+"france-ligue-2-2025-2026"
+],
+"fc-metz": [
+1.08,
+"logos/france/FC_Metz.svg",
+"france-ligue-2-2025-2026"
+],
+"annecy": [
+1.08,
+"logos/france/Annecy.svg",
+"france-ligue-2-2025-2026"
+],
+"boulogne": [
+1.08,
+"logos/france/Boulogne.svg",
+"france-ligue-2-2025-2026"
+],
+"clermont-foot": [
+1.08,
+"logos/france/Clermont_Foot.svg",
+"france-ligue-2-2025-2026"
+],
+"dijon": [
+0.833,
+"logos/uzbekistan/Andijon.svg",
+"france-ligue-2-2025-2026"
+],
+"dunkerque": [
+1.08,
+"logos/france/Dunkerque.svg",
+"france-ligue-2-2025-2026"
+],
+"grenoble-foot-38": [
+1.08,
+"logos/france/Grenoble_Foot_38.svg",
+"france-ligue-2-2025-2026"
+],
+"guingamp": [
+0.922,
+"logos/france/EA_Guingamp.svg",
+"france-ligue-2-2025-2026"
+],
+"nancy": [
+0.807,
+"logos/france/Annecy.svg",
+"france-ligue-2-2025-2026"
+],
+"pau": [
+1.08,
+"logos/france/Pau_FC.svg",
+"france-ligue-2-2025-2026"
+],
+"red-star-fc": [
+1.08,
+"logos/france/Red_Star_FC.svg",
+"france-ligue-2-2025-2026"
+],
+"rodez-af": [
+1.08,
+"logos/france/Rodez_AF.svg",
+"france-ligue-2-2025-2026"
+],
+"sochaux": [
+0.668,
+"logos/france/JS_Cugnaux.svg",
+"france-ligue-2-2025-2026"
+],
+"stade-lavallois": [
+1.08,
+"logos/france/Stade_Lavallois.svg",
+"france-ligue-2-2025-2026"
+],
+"benfica": [
+1.0,
+"logos/portugal/Benfica.svg",
+"uefa-europa-league-2025-2026"
+],
+"fc-porto": [
+1.0,
+"logos/portugal/FC_Porto.svg",
+"ucl-champions-league-2025-2026"
+],
+"sporting-cp": [
+1.0,
+"logos/costa-rica/Sporting_FC.svg",
+"ucl-champions-league-2025-2026"
+],
+"sc-braga": [
+1.0,
+"logos/portugal/SC_Braga.svg",
+"uefa-conference-league-2025-2026"
+],
+"vitoria-de-guimaraes": [
+1.08,
+"logos/portugal/Vit\u00f3ria_de_Guimar\u00e3es.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"santa-clara": [
+1.08,
+"logos/portugal/Santa_Clara.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"famalicao": [
+1.08,
+"logos/portugal/Famalicao.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"gil-vicente": [
+1.08,
+"logos/portugal/Gil_Vicente.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"casa-pia-ac": [
+1.08,
+"logos/portugal/Casa_Pia_AC.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"estoril": [
+1.08,
+"logos/portugal/Estoril.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"estrela-da-amadora": [
+1.08,
+"logos/portugal/Estrela_da_Amadora.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"arouca": [
+1.08,
+"logos/portugal/Arouca.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"moreirense": [
+1.08,
+"logos/portugal/Moreirense.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"rio-ave": [
+1.08,
+"logos/portugal/Rio_Ave.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"nacional-da-madeira": [
+1.08,
+"logos/portugal/Nacional_da_Madeira.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"alverca": [
+1.08,
+"logos/portugal/Alverca.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"academico-de-viseu": [
+1.08,
+"logos/portugal/Acad\u00e9mico_de_Viseu.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"maritimo": [
+1.08,
+"logos/portugal/Mar\u00edtimo.svg",
+"portugal-primeira-liga-2025-2026"
+],
+"torreense": [
+0.818,
+"logos/portugal/S.C.U._Torreense.svg",
+"uefa-europa-league-2025-2026"
+],
+"ajax": [
+1.0,
+"logos/netherlands/Ajax.svg",
+"uefa-conference-league-2025-2026"
+],
+"psv": [
+0.667,
+"logos/finland/TPS.svg",
+"ucl-champions-league-2025-2026"
+],
+"feyenoord": [
+1.0,
+"logos/netherlands/Feyenoord.svg",
+"ucl-champions-league-2025-2026"
+],
+"az-alkmaar": [
+1.0,
+"logos/netherlands/AZ_Alkmaar.svg",
+"uefa-europa-league-2025-2026"
+],
+"twente": [
+1.0,
+"logos/netherlands/Twente.svg",
+"uefa-conference-league-2025-2026"
+],
+"fc-utrecht": [
+1.08,
+"logos/netherlands/FC_Utrecht.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"nec-nijmegen": [
+0.917,
+"logos/netherlands/N.E.C._Nijmegen.svg",
+"uefa-europa-league-2025-2026"
+],
+"sc-heerenveen": [
+1.08,
+"logos/netherlands/sc_Heerenveen.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"fc-groningen": [
+1.08,
+"logos/netherlands/FC_Groningen.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"go-ahead-eagles": [
+1.08,
+"logos/netherlands/Go_Ahead_Eagles.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"sparta-rotterdam": [
+1.08,
+"logos/netherlands/Sparta_Rotterdam.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"pec-zwolle": [
+1.08,
+"logos/netherlands/PEC_Zwolle.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"fortuna-sittard": [
+1.08,
+"logos/netherlands/Fortuna_Sittard.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"excelsior-rotterdam": [
+1.08,
+"logos/netherlands/Excelsior_Rotterdam.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"ado-den-haag": [
+1.08,
+"logos/netherlands/ADO_Den_Haag.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"sc-cambuur": [
+1.08,
+"logos/netherlands/SC_Cambuur.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"telstar": [
+1.08,
+"logos/netherlands/Telstar.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"willem-ii": [
+1.08,
+"logos/netherlands/Willem_II.svg",
+"netherlands-eredivisie-2026-2027"
+],
+"galatasaray": [
+1.0,
+"logos/turkey/Galatasaray.svg",
+"ucl-champions-league-2025-2026"
+],
+"fenerbahce": [
+1.0,
+"logos/turkey/Fenerbah\u00e7e.svg",
+"ucl-champions-league-2025-2026"
+],
+"besiktas": [
+1.0,
+"logos/turkey/Be\u015fikta\u015f.svg",
+"uefa-europa-league-2025-2026"
+],
+"trabzonspor": [
+1.0,
+"logos/turkey/Trabzonspor.svg",
+"uefa-conference-league-2025-2026"
+],
+"club-brugge": [
+1.0,
+"logos/belgium/Club_Brugge.svg",
+"ucl-champions-league-2025-2026"
+],
+"anderlecht": [
+1.0,
+"logos/belgium/RSC_Anderlecht.svg",
+"uefa-europa-league-2025-2026"
+],
+"union-saint-gilloise": [
+1.0,
+"logos/belgium/Union_Saint-Gilloise.svg",
+"uefa-europa-league-2025-2026"
+],
+"gent": [
+0.75,
+"logos/belgium/KRC_Genk.svg",
+"uefa-conference-league-2025-2026"
+],
+"sint-truidense": [
+0.903,
+"logos/belgium/Sint-Truidense_VV.svg",
+"uefa-conference-league-2025-2026"
+],
+"olympiacos": [
+1.0,
+"logos/greece/Olympiacos.svg",
+"uefa-europa-league-2025-2026"
+],
+"panathinaikos": [
+1.0,
+"logos/greece/Panathinaikos.svg",
+"uefa-conference-league-2025-2026"
+],
+"aek-athens": [
+1.0,
+"logos/greece/AEK_Athens.svg",
+"ucl-champions-league-2025-2026"
+],
+"ofi": [
+1.0,
+"logos/greece/OFI.svg",
+"uefa-europa-league-2025-2026"
+],
+"celtic": [
+1.0,
+"logos/scotland/Celtic.svg",
+"uefa-europa-league-2025-2026"
+],
+"hearts": [
+1.0,
+"logos/scotland/Hearts.svg",
+"uefa-conference-league-2025-2026"
+],
+"salzburg": [
+1.0,
+"logos/austria/Salzburg.svg",
+"uefa-europa-league-2025-2026"
+],
+"lask": [
+1.0,
+"logos/austria/LASK.svg",
+"ucl-champions-league-2025-2026"
+],
+"sturm-graz": [
+1.0,
+"logos/austria/Sturm_Graz.svg",
+"uefa-europa-league-2025-2026"
+],
+"slavia-praha": [
+1.0,
+"logos/czech-republic/SK_Slavia_Praha.svg",
+"ucl-champions-league-2025-2026"
+],
+"sparta-praha": [
+1.0,
+"logos/czech-republic/AC_Sparta_Praha.svg",
+"uefa-europa-league-2025-2026"
+],
+"viktoria-plzen": [
+1.0,
+"logos/czech-republic/Viktoria_Plze\u0148.svg",
+"uefa-europa-league-2025-2026"
+],
+"jablonec": [
+1.0,
+"logos/czech-republic/Jablonec.svg",
+"uefa-conference-league-2025-2026"
+],
+"shakhtar": [
+1.0,
+"logos/ukraine/Shakhtar.svg",
+"ucl-champions-league-2025-2026"
+],
+"dinamo-zagreb": [
+0.867,
+"logos/croatia/GNK_Dinamo_Zagreb.svg",
+"uefa-europa-league-2025-2026"
+],
+"hajduk-split": [
+1.0,
+"logos/croatia/Hajduk_Split.svg",
+"uefa-conference-league-2025-2026"
+],
+"crvena-zvezda": [
+1.0,
+"logos/serbia/Crvena_Zvezda.svg",
+"uefa-conference-league-2025-2026"
+],
+"ferencvaros": [
+1.0,
+"logos/hungary/Ferencv\u00e1ros.svg",
+"uefa-europa-league-2025-2026"
+],
+"copenhagen": [
+1.0,
+"logos/denmark/F.C._Copenhagen.svg",
+"uefa-conference-league-2025-2026"
+],
+"midtjylland": [
+1.0,
+"logos/denmark/FC_Midtjylland.svg",
+"uefa-conference-league-2025-2026"
+],
+"nordsjaelland": [
+0.917,
+"logos/denmark/FC_Nordsj\u00e6lland.svg",
+"uefa-conference-league-2025-2026"
+],
+"agf": [
+1.0,
+"logos/denmark/AGF.svg",
+"uefa-conference-league-2025-2026"
+],
+"bodo-glimt": [
+0.889,
+"logos/norway/Bod\u00f8Glimt.svg",
+"ucl-champions-league-2025-2026"
+],
+"viking": [
+1.0,
+"logos/norway/Viking_FK.svg",
+"ucl-champions-league-2025-2026"
+],
+"brann": [
+1.0,
+"logos/norway/Brann.svg",
+"uefa-conference-league-2025-2026"
+],
+"lillestrom": [
+0.947,
+"logos/norway/Lillestr\u00f8m.svg",
+"uefa-europa-league-2025-2026"
+],
+"mjallby": [
+1.0,
+"logos/sweden/Mj\u00e4llby.svg",
+"uefa-conference-league-2025-2026"
+],
+"kups": [
+1.0,
+"logos/finland/KuPS.svg",
+"uefa-conference-league-2025-2026"
+],
+"s-bratislava": [
+0.828,
+"logos/slovakia/Slovan_Bratislava.svg",
+"ucl-champions-league-2025-2026"
+],
+"lech-poznan": [
+1.0,
+"logos/poland/Lech_Pozna\u0144.svg",
+"uefa-europa-league-2025-2026"
+],
+"jagiellonia": [
+0.71,
+"logos/poland/Jagiellonia_Bia\u0142ystok.svg",
+"uefa-europa-league-2025-2026"
+],
+"u-craiova": [
+0.783,
+"logos/romania/U_Craiova_1948.svg",
+"uefa-conference-league-2025-2026"
+],
+"cska-sofia": [
+1.0,
+"logos/bulgaria/CSKA-Sofia.svg",
+"uefa-conference-league-2025-2026"
+],
+"levski": [
+0.667,
+"logos/bulgaria/Levski_Sofia.svg",
+"uefa-europa-league-2025-2026"
+],
+"celje": [
+1.0,
+"logos/slovenia/Celje.svg",
+"uefa-europa-league-2025-2026"
+],
+"borac": [
+0.75,
+"logos/italy/Bra.svg",
+"uefa-conference-league-2025-2026"
+],
+"lugano": [
+1.0,
+"logos/argentina/Lugano.svg",
+"uefa-conference-league-2025-2026"
+],
+"thun": [
+1.0,
+"logos/switzerland/Thun.svg",
+"uefa-conference-league-2025-2026"
+],
+"pafos": [
+1.0,
+"logos/cyprus/Pafos.svg",
+"uefa-conference-league-2025-2026"
+],
+"omonoia": [
+0.706,
+"logos/cyprus/Omonia_29M.svg",
+"uefa-europa-league-2025-2026"
+],
+"riga": [
+1.0,
+"logos/latvia/Riga.svg",
+"uefa-conference-league-2025-2026"
+],
+"kauno-zalgiris": [
+1.0,
+"logos/lithuania/Kauno_\u017dalgiris.svg",
+"uefa-conference-league-2025-2026"
+],
+"egnatia": [
+1.0,
+"logos/albania/Egnatia.svg",
+"uefa-conference-league-2025-2026"
+],
+"iberia": [
+1.0,
+"logos/georgia/Iberia.svg",
+"uefa-conference-league-2025-2026"
+],
+"ararat-armenia": [
+1.0,
+"logos/armenia/Ararat-Armenia.svg",
+"uefa-europa-league-2025-2026"
+],
+"kairat": [
+1.0,
+"logos/kazakhstan/Kairat.svg",
+"uefa-conference-league-2025-2026"
+],
+"sabah": [
+1.0,
+"logos/azerbaijan/Sabah.svg",
+"ucl-champions-league-2025-2026"
+],
+"inter-escaldes": [
+1.0,
+"logos/andorra/Inter_Escaldes.svg",
+"uefa-conference-league-2025-2026"
+],
+"lincoln-red-imps": [
+1.0,
+"logos/gibraltar/Lincoln_Red_Imps.svg",
+"uefa-conference-league-2025-2026"
+],
+"hapoel-beer-sheva": [
+0.971,
+"logos/israel/Hapoel_Be'er_Sheva.svg",
+"uefa-europa-league-2025-2026"
+],
+"zenit": [
+1.08,
+"logos/russia/Zenit.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"spartak-moskva": [
+0.866,
+"logos/russia/Spartak_Moscow.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"cska-moskva": [
+0.807,
+"logos/russia/CSKA_Moscow.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"lokomotiv-moskva": [
+0.892,
+"logos/russia/Lokomotiv_Moscow.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"dynamo-moscow": [
+1.08,
+"logos/russia/Dynamo_Moscow.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"krasnodar": [
+1.08,
+"logos/russia/Krasnodar.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"rostov": [
+1.08,
+"logos/russia/Rostov.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"rubin": [
+0.769,
+"logos/paraguay/Club_Rubio_\u00d1u.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"akhmat": [
+1.08,
+"logos/russia/Akhmat.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"akron": [
+1.08,
+"logos/russia/Akron.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"baltika": [
+1.08,
+"logos/russia/Baltika.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"dynamo-makhachkala": [
+1.08,
+"logos/russia/Dynamo_Makhachkala.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"fakel": [
+1.08,
+"logos/russia/Fakel.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"krylya-sovetov": [
+1.08,
+"logos/russia/Krylya_Sovetov.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"orenburg": [
+1.08,
+"logos/russia/Orenburg.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"rodina-moscow": [
+1.08,
+"logos/russia/Rodina_Moscow.svg",
+"russia-russian-premier-league-2026-2027"
+],
+"flamengo": [
+1.08,
+"logos/brazil/Flamengo.svg",
+"brazil-serie-a-2025-2026"
+],
+"palmeiras": [
+1.08,
+"logos/brazil/Palmeiras.svg",
+"brazil-serie-a-2025-2026"
+],
+"corinthians": [
+1.08,
+"logos/brazil/Corinthians.svg",
+"brazil-serie-a-2025-2026"
+],
+"sao-paulo": [
+1.08,
+"logos/brazil/S\u00e3o_Paulo.svg",
+"brazil-serie-a-2025-2026"
+],
+"santos": [
+1.08,
+"logos/brazil/Santos_FC.svg",
+"brazil-serie-a-2025-2026"
+],
+"fluminense": [
+1.08,
+"logos/brazil/Fluminense.svg",
+"brazil-serie-a-2025-2026"
+],
+"botafogo": [
+0.922,
+"logos/brazil/Botafogo_FR.svg",
+"brazil-serie-a-2025-2026"
+],
+"vasco-da-gama": [
+1.08,
+"logos/brazil/Vasco_da_Gama.svg",
+"brazil-serie-a-2025-2026"
+],
+"gremio": [
+1.08,
+"logos/brazil/Gr\u00eamio.svg",
+"brazil-serie-a-2025-2026"
+],
+"internacional": [
+1.08,
+"logos/brazil/Internacional.svg",
+"brazil-serie-a-2025-2026"
+],
+"atletico-mineiro": [
+1.08,
+"logos/brazil/Atl\u00e9tico_Mineiro.svg",
+"brazil-serie-a-2025-2026"
+],
+"cruzeiro": [
+1.08,
+"logos/brazil/Cruzeiro.svg",
+"brazil-serie-a-2025-2026"
+],
+"athletico-paranaense": [
+1.08,
+"logos/brazil/Athletico_Paranaense.svg",
+"brazil-serie-a-2025-2026"
+],
+"bahia": [
+1.08,
+"logos/brazil/Bahia.svg",
+"brazil-serie-a-2025-2026"
+],
+"rb-bragantino": [
+1.08,
+"logos/brazil/RB_Bragantino.svg",
+"brazil-serie-a-2025-2026"
+],
+"coritiba": [
+1.08,
+"logos/brazil/Coritiba.svg",
+"brazil-serie-a-2025-2026"
+],
+"chapecoense": [
+1.08,
+"logos/brazil/Chapecoense.svg",
+"brazil-serie-a-2025-2026"
+],
+"mirassol": [
+1.08,
+"logos/brazil/Mirassol.svg",
+"brazil-serie-a-2025-2026"
+],
+"vitoria": [
+1.08,
+"logos/brazil/Vit\u00f3ria.svg",
+"brazil-serie-a-2025-2026"
+],
+"clube-do-remo": [
+1.08,
+"logos/brazil/Clube_do_Remo.svg",
+"brazil-serie-a-2025-2026"
+],
+"spain-national-team": [
+1.0,
+"logos/spain/Spain_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"israel-national-team": [
+1.0,
+"logos/israel/Israel_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"argentina-national-team": [
+1.0,
+"logos/argentina/Argentina_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"brazil-national-team": [
+1.0,
+"logos/brazil/Brazil_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"france-national-team": [
+1.0,
+"logos/france/France_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"england-national-team": [
+1.0,
+"logos/england/England_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"germany-national-team": [
+1.0,
+"logos/germany/Germany_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"portuguese-football-federation": [
+0.452,
+"logos/montserrat/Montserrat_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"italy-national-team": [
+1.0,
+"logos/italy/Italy_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"dutch-national-team": [
+1.0,
+"logos/netherlands/Dutch_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"belgium-national-team": [
+1.0,
+"logos/belgium/Belgium_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"croatia-national-team": [
+1.0,
+"logos/croatia/Croatia_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"uruguay-national-team": [
+1.0,
+"logos/uruguay/Uruguay_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"colombia-national-team": [
+1.0,
+"logos/colombia/Colombia_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"mexico-national-team": [
+1.0,
+"logos/mexico/Mexico_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"usa-national-team": [
+1.0,
+"logos/usa/USA_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"morocco-national-team": [
+1.0,
+"logos/morocco/Morocco_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"japan-national-team": [
+1.0,
+"logos/japan/Japan_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"south-korea-national-team": [
+1.0,
+"logos/south-korea/South_Korea_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"switzerland-national-team": [
+1.0,
+"logos/switzerland/Switzerland_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"denmark-national-team": [
+1.0,
+"logos/denmark/Denmark_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"norway-national-team": [
+1.0,
+"logos/norway/Norway_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"sweden-national-team": [
+1.0,
+"logos/sweden/Sweden_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"turkey-national-team": [
+1.0,
+"logos/turkey/Turkey_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"austria-national-team": [
+1.0,
+"logos/austria/Austria_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"poland-national-team": [
+1.0,
+"logos/poland/Poland_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"scotland-national-team": [
+1.0,
+"logos/scotland/Scotland_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"wales-national-team": [
+1.0,
+"logos/wales/Wales_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"republic-of-ireland-national-team": [
+1.0,
+"logos/republic-of-ireland/Republic_of_Ireland_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"northern-ireland-national-team": [
+1.0,
+"logos/northern-ireland/Northern_Ireland_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"czech-republic-national-team": [
+1.0,
+"logos/czech-republic/Czech_Republic_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"serbia-national-team": [
+1.0,
+"logos/serbia/Serbia_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"ukraine-national-team": [
+1.0,
+"logos/ukraine/Ukraine_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"greece-national-team": [
+1.0,
+"logos/greece/Greece_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"hungary-national-team": [
+1.0,
+"logos/hungary/Hungary_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"romania-national-team": [
+1.0,
+"logos/romania/Romania_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"slovakia-national-team": [
+1.0,
+"logos/slovakia/Slovakia_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"slovenia-national-team": [
+1.0,
+"logos/slovenia/Slovenia_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"bosnia-and-herzegovina-national-team": [
+1.0,
+"logos/bosnia-and-herzegovina/Bosnia_and_Herzegovina_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"albania-national-team": [
+1.0,
+"logos/albania/Albania_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"north-macedonia-national-team": [
+1.0,
+"logos/north-macedonia/North_Macedonia_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"montenegro-national-team": [
+1.0,
+"logos/montenegro/Montenegro_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"kosovo-national-team": [
+1.0,
+"logos/kosovo/Kosovo_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"bulgaria-national-team": [
+1.0,
+"logos/bulgaria/Bulgaria_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"georgia-national-team": [
+1.0,
+"logos/georgia/Georgia_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"armenia-national-team": [
+1.0,
+"logos/armenia/Armenia_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"azerbaijan-national-team": [
+1.0,
+"logos/azerbaijan/Azerbaijan_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"kazakhstan-national-team": [
+1.0,
+"logos/kazakhstan/Kazakhstan_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"iceland-national-team": [
+1.0,
+"logos/iceland/Iceland_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"finland-national-team": [
+1.0,
+"logos/finland/Finland_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"estonia-national-team": [
+1.0,
+"logos/estonia/Estonia_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"latvia-national-team": [
+1.0,
+"logos/latvia/Latvia_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"lithuania-national-team": [
+1.0,
+"logos/lithuania/Lithuania_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"belarus-national-team": [
+1.0,
+"logos/belarus/Belarus_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"moldova-national-team": [
+1.0,
+"logos/moldova/Moldova_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"cyprus-national-team": [
+1.0,
+"logos/cyprus/Cyprus_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"malta-national-team": [
+1.0,
+"logos/malta/Malta_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"luxembourg-national-team": [
+1.0,
+"logos/luxembourg/Luxembourg_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"liechtenstein-national-team": [
+1.0,
+"logos/liechtenstein/Liechtenstein_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"andorra-national-team": [
+1.0,
+"logos/andorra/Andorra_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"san-marino-national-team": [
+1.0,
+"logos/san-marino/San_Marino_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"gibraltar-national-team": [
+1.0,
+"logos/gibraltar/Gibraltar_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"faroe-islands-national-team": [
+1.0,
+"logos/faroe-islands/Faroe_Islands_National_Team.svg",
+"uefa-nations-league-2026-2027"
+],
+"canada-national-team": [
+1.0,
+"logos/canada/Canada_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"ecuador-national-team": [
+1.0,
+"logos/ecuador/Ecuador_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"paraguay-national-team": [
+1.0,
+"logos/paraguay/Paraguay_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"panama-national-team": [
+1.0,
+"logos/panama/Panama_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"haiti-national-team": [
+1.0,
+"logos/haiti/Haiti_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"curacao-national-team": [
+1.0,
+"logos/curacao/Curacao_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"australia-national-team": [
+1.0,
+"logos/australia/Australia_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"new-zealand-national-team": [
+1.0,
+"logos/new-zealand/New_Zealand_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"senegal-national-team": [
+1.0,
+"logos/senegal/Senegal_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"egypt-national-team": [
+1.0,
+"logos/egypt/Egypt_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"algeria-national-team": [
+1.0,
+"logos/algeria/Algeria_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"tunisia-national-team": [
+1.0,
+"logos/tunisia/Tunisia_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"ghana-national-team": [
+1.0,
+"logos/ghana/Ghana_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"cote-d-ivoire-national-team": [
+1.0,
+"logos/cote-d-ivoire/C\u00f4te_d'Ivoire_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"cabo-verde-national-team": [
+1.0,
+"logos/cabo-verde/Cabo_Verde_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"congo-dr-national-team": [
+1.0,
+"logos/congo-dr/Congo_DR_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"south-africa-national-team": [
+1.0,
+"logos/south-africa/South_Africa_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"iran-national-team": [
+1.0,
+"logos/iran/Iran_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"iraq-national-team": [
+1.0,
+"logos/iraq/Iraq_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"jordan-national-team": [
+1.0,
+"logos/jordan/Jordan_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"qatar-national-team": [
+1.0,
+"logos/qatar/Qatar_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"saudi-arabia-national-team": [
+1.0,
+"logos/saudi-arabia/Saudi_Arabia_National_Team.svg",
+"fifa-world-cup-2026"
+],
+"uzbekistan-national-team": [
+1.0,
+"logos/uzbekistan/Uzbekistan_National_Team.svg",
+"fifa-world-cup-2026"
+]
+}
