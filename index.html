@@ -54,6 +54,12 @@ main{max-width:1180px;margin:auto;padding:12px 16px 24px;display:grid;gap:16px}
 .checks li::before{content:"⚠ ";color:var(--warn)}
 .checks li.ok{background:#5fd39b14;border-color:#5fd39b55;color:#c9f3de}
 .checks li.ok::before{content:"✓ ";color:var(--ok)}
+.post{max-width:430px;margin:14px auto 0;border:2px solid var(--line);border-radius:16px;padding:14px;background:var(--panel2);display:grid;gap:10px}
+.post h2{margin:0;font-size:17px;font-weight:900;color:var(--gold)}
+.post label{display:grid;gap:5px;color:var(--soft);font-size:14px}
+#posttext{min-height:230px;font-size:15px;line-height:1.5;resize:vertical}
+.ptools{display:flex;gap:8px}
+.ptools .btn{flex:1}
 </style>
 <main>
 <section class="view" aria-label="תצוגה מקדימה">
@@ -66,6 +72,13 @@ main{max-width:1180px;margin:auto;padding:12px 16px 24px;display:grid;gap:16px}
     <button type="button" class="btn" id="panreset">איפוס מיקום</button>
   </div>
   <ul class="checks" id="checks" aria-live="polite"></ul>
+  <section class="post" aria-label="הטקסט לפוסט">
+    <h2>📝 הטקסט לפוסט</h2>
+    <label>שאלה לעוקבים בסוף<input id="postq" autocomplete="off"></label>
+    <textarea id="posttext" dir="rtl" aria-label="הטקסט לפוסט"></textarea>
+    <div class="ptools"><button type="button" class="btn solid" id="postcopy">📋 העתקת הטקסט</button><button type="button" class="btn" id="postreset">🔄 לפי הכרטיס</button></div>
+    <p class="hint">הטקסט נכתב לבד לפי הכרטיס, בסגנון של הערוץ. אפשר לערוך אותו לפני ההעתקה.</p>
+  </section>
 </section>
 
 <style>
@@ -130,6 +143,7 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;ba
           <button type="button" data-b="center">שעה או מילים</button>
           <button type="button" data-b="text">שורת חדשות</button>
           <button type="button" data-b="para">מלל חופשי</button>
+          <button type="button" data-b="none">בלי סרגל</button>
         </div>
       </div>
       <label data-show="center">טקסט באמצע הסרגל<input data-path="photo.center" placeholder="הערב · 22:00"></label>
@@ -410,6 +424,7 @@ function merge(d, v) {
   if (d && typeof d === 'object') { const o = {}; for (const k in d) o[k] = merge(d[k], v ? v[k] : undefined); return o; }
   return v === undefined || v === null ? d : v;
 }
+DEF.postq = '';
 const KEY = 'laliga246-cards-v1';
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(KEY)) } catch (e) {}
@@ -528,7 +543,7 @@ function drawPhoto() {
     const cr = crest(T.img, 430, 600);
     if (cr) { x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 18; x.shadowOffsetX = 8; x.shadowOffsetY = 8; put(cr, W / 2 - cr.w / 2, 160 + (430 - cr.h) / 2, false); x.restore() }
   }
-  const TY = 790;
+  const TY = P.bar === 'none' ? 880 : 790;
   if (P.title) {
     fit(P.title, 900, 100, W - 120, 40, 'הכותרת');
     x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 22; text(P.title, W / 2, TY, 'center', GOLD); x.restore();
@@ -537,10 +552,11 @@ function drawPhoto() {
   if (P.pill) pill(P.pill, TY + 140, 58, GOLD, NAVY, 36, 'התווית');
   if (P.note) { fit(P.note, 700, 36, W - 140, 22, 'השורה הקטנה'); text(P.note, W / 2, TY + 258, 'center', SOFT) }
   const by0 = 1120, by1 = 1250, cy = (by0 + by1) / 2;
-  rr(90, by0, W - 90, by1, 65); x.fillStyle = 'rgb(22,30,80)'; x.fill(); x.lineWidth = 4; x.strokeStyle = GOLD; x.stroke();
+  if (P.bar !== 'none' && P.bar !== 'para') { rr(90, by0, W - 90, by1, 65); x.fillStyle = 'rgb(22,30,80)'; x.fill(); x.lineWidth = 4; x.strokeStyle = GOLD; x.stroke() }
   const hm = team('photo.home'), aw = team('photo.away');
   const hc = crest(hm.img, 92, 120);
-  if (P.bar === 'para') {
+  if (P.bar === 'none') {
+  } else if (P.bar === 'para') {
     const ls = String(P.para || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 3);
     x.fillStyle = NAVY; x.fillRect(80, by0 - 6, W - 160, by1 - by0 + 12);
     const lh = 58, y0 = 1185 - (ls.length - 1) * lh / 2;
@@ -724,7 +740,7 @@ function render() {
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.shadowColor = 'transparent';
   ({photo: drawPhoto, score: drawScore, results: drawResults, fixtures: drawFixtures, lineup: drawLineup})[S.mode]();
   mx.drawImage(cv, 0, 0, mini.width, mini.height);
-  checks();
+  checks(); updatePost();
 }
 const FULL = [[/אתלטיקו(?!\s+מדריד)/, 'אתלטיקו מדריד'], [/אתלטיק(?!ו)(?!\s+בילבאו)/, 'אתלטיק בילבאו'], [/דפורטיבו(?!\s+לה\s+קורוניה)/, 'דפורטיבו לה קורוניה'],
   [/ראיו(?!\s+וייקאנו)/, 'ראיו וייקאנו'], [/רסינג(?!\s+סנטנדר)/, 'רסינג סנטנדר']];
@@ -930,7 +946,7 @@ form.addEventListener('click', e => {
 });
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  S.mode = b.dataset.mode; keep(); syncUI(); schedule();
+  S.mode = b.dataset.mode; postDirty = false; keep(); syncUI(); schedule();
 });
 
 /* ---------- team picker ---------- */
@@ -1135,6 +1151,76 @@ async function upload(blobs) {
 $('#gfiles').addEventListener('change', e => { const f = [...e.target.files].filter(f => f.type.startsWith('image/') || !f.type); e.target.value = ''; if (f.length) upload(f) });
 $('#gcur').addEventListener('click', () => { if (photo) { upload([photo]); photoSrc = 'gallery'; showGal() } });
 $('#grefresh').addEventListener('click', loadGal);
+
+
+/* ---------- ready post text in the channel's style ---------- */
+const LINK = 'https://whatsapp.com/channel/0029Vb6BUM39xVJbDG2nGo1w';
+const QDEF = {goal: 'מי יכבוש את הבא?', final: 'מה דעתכם על המשחק?', news: 'מה דעתכם?', pre: 'מה הניחוש שלכם?',
+  score: 'מה דעתכם על התוצאה?', results: 'איזו תוצאה הפתיעה אתכם?', fixtures: 'איזה משחק אתם הכי מחכים לו?', lineup: 'מה דעתכם על ההרכבים?'};
+const qKey = () => S.mode === 'photo' ? S.photo.preset : S.mode;
+const clean = t => String(t ?? '').replace(/\*/g, '').trim();
+const nmOf = p => clean(team(p).name);
+const scoreLine = (h, hs, as, a) => (clean(hs) !== '' && clean(as) !== '') ? `${h} ${clean(hs)} – ${clean(as)} ${a}` : `${h} – ${a}`;
+function postText() {
+  const out = [], add = t => { t = String(t || '').trim(); if (t) out.push(t) };
+  if (S.mode === 'photo') {
+    const P = S.photo, k = P.preset, hm = nmOf('photo.home'), aw = nmOf('photo.away');
+    const icon = {goal: '⚽', final: '🏁', news: '📰', pre: '⏰'}[k] || '📰';
+    if (clean(P.title)) add(`${icon} *${clean(P.title)}*`);
+    const barLine = P.bar === 'score' && hm && aw ? `📊 ${scoreLine(hm, P.hs, P.as, aw)}` : P.bar === 'center' && hm && aw ? `🆚 ${hm} – ${aw}${clean(P.center) ? ' · ' + clean(P.center) : ''}` : '';
+    if (k === 'goal') {
+      add(clean(P.sub) ? `🎯 ${clean(P.sub)}${clean(P.pill) ? ', ' + clean(P.pill) : ''}` : clean(P.pill));
+      if (clean(P.note)) add(`🅰️ ${clean(P.note)}`);
+      add(barLine);
+    } else {
+      if (k === 'pre' || k === 'final') add(barLine);
+      if (clean(P.sub)) add(k === 'final' ? `⭐ ${clean(P.sub)}` : clean(P.sub));
+      if (clean(P.pill)) add(`📌 ${clean(P.pill)}`);
+      add(clean(P.note));
+      if (k === 'news') add(barLine);
+    }
+    if (P.bar === 'text' && clean(P.bartext)) add(`🔹 ${clean(P.bartext)}`);
+    if (P.bar === 'para') add(String(P.para || '').split('\n').map(clean).filter(Boolean).join('\n'));
+  } else if (S.mode === 'score') {
+    const P = S.score, hm = nmOf('score.home'), aw = nmOf('score.away');
+    add(`📊 *${clean(P.tag) || 'סיום'}*`);
+    add(clean(P.center) ? `${hm} – ${aw} · ${clean(P.center)}` : scoreLine(hm, P.hs, P.as, aw));
+    add(String(P.lines || '').split('\n').map(clean).filter(Boolean).map(l => `🔸 ${l}`).join('\n'));
+    if (clean(P.foot)) add(`📌 ${clean(P.foot)}`);
+  } else if (S.mode === 'results' || S.mode === 'fixtures') {
+    const P = S[S.mode], fx = S.mode === 'fixtures';
+    add(`${fx ? '🗓️' : '📊'} *${clean(P.title) || (fx ? 'לוח המשחקים' : 'התוצאות')}*${clean(P.sub) ? '\n' + clean(P.sub) : ''}`);
+    add(P.rows.map((g, i) => {
+      const b = `${S.mode}.rows.${i}.`, hm = nmOf(b + 'home'), aw = nmOf(b + 'away'), note = clean(g.note) ? ' · ' + clean(g.note) : '';
+      return fx ? `⏰ ${clean(g.time) || '–'} · ${hm} – ${aw}${note}` : `${g.hl ? '⭐' : '▪️'} ${scoreLine(hm, g.hs, g.as, aw)}${note}`;
+    }).join('\n'));
+    if (clean(P.foot)) add(`📌 ${clean(P.foot)}`);
+  } else if (S.mode === 'lineup') {
+    const L = S.lineup;
+    add(`📋 *${clean(L.title) || 'ההרכבים'}*${clean(L.sub) ? '\n' + clean(L.sub) : ''}`);
+    [['home', '🔵'], ['away', '⚪']].forEach(([k, e]) => {
+      const names = L[k].players.map(p => clean(p.name)).filter(Boolean);
+      if (names.length) add(`${e} *${nmOf(`lineup.${k}.team`) || (k === 'home' ? 'קבוצת הבית' : 'קבוצת החוץ')}:* ${names.join(', ')}.`);
+    });
+  }
+  add(`*${clean(S.postq) || QDEF[qKey()] || 'מה דעתכם?'}* 🤔`);
+  add(`📲 לה ליגה 24/6:\n${LINK}`);
+  return out.join('\n\n');
+}
+let postDirty = false;
+function updatePost() {
+  $('#postq').placeholder = QDEF[qKey()] || 'מה דעתכם?';
+  if (document.activeElement !== $('#postq')) $('#postq').value = S.postq || '';
+  if (!postDirty) $('#posttext').value = postText();
+}
+$('#posttext').addEventListener('input', () => { postDirty = true });
+$('#postq').addEventListener('input', e => { S.postq = e.target.value; keep(); postDirty = false; updatePost() });
+$('#postreset').addEventListener('click', () => { postDirty = false; updatePost(); toast('הטקסט נכתב מחדש לפי הכרטיס') });
+$('#postcopy').addEventListener('click', async () => {
+  const t = $('#posttext').value;
+  try { await navigator.clipboard.writeText(t); toast('הטקסט הועתק. מדביקים בוואטסאפ') }
+  catch (e) { const a = $('#posttext'); a.focus(); a.select(); try { document.execCommand('copy'); toast('הטקסט הועתק') } catch (er) { toast('סמנו את הטקסט והעתיקו ידנית') } }
+});
 
 /* ---------- start ---------- */
 mountTeams(form); renderGames(); renderFixes(); renderXI('home'); renderXI('away'); fill(); syncUI();
