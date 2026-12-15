@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>מחולל כרטיסים · לה ליגה 24/6</title>
+<meta name="theme-color" content="#070c24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="לה ליגה 24/6">
 <style>
 @font-face{font-family:Rubik;font-weight:700;src:url(fonts/Rubik-700.ttf)}
 @font-face{font-family:Rubik;font-weight:800;src:url(fonts/Rubik-800.ttf)}
@@ -19,16 +24,28 @@ button,input,select,textarea{font:inherit;font-weight:700}
 </head>
 <body>
 <style>
-.top{max-width:1180px;margin:auto;padding:14px 16px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.top h1{margin:0;font-size:clamp(22px,5.4vw,32px);font-weight:900;line-height:1.1}
+.top{max-width:1180px;margin:auto;padding:14px 16px 6px;display:flex;align-items:center;gap:10px}
+.top h1{margin:0;white-space:nowrap;font-size:clamp(20px,5.4vw,32px);font-weight:900;line-height:1.1}
 .badge{background:var(--gold);color:var(--bg);font-weight:900;border-radius:9px;padding:3px 10px;font-size:15px}
+.top .newcard{margin-inline-start:auto;min-height:40px;padding:0 12px;font-size:14px;white-space:nowrap;flex:none}
+.top .newcard.arm{background:var(--gold);color:var(--bg)}
+.help{max-width:1180px;margin:4px auto 0;padding:0 16px;color:var(--soft);font-size:14px}
+.help summary{cursor:pointer;color:var(--gold);font-weight:800;min-height:36px;display:flex;align-items:center}
+.help ol{margin:4px 0 6px;padding-inline-start:22px;display:grid;gap:4px;line-height:1.45}
 .modes{max-width:1180px;margin:6px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .modes button{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);color:var(--soft);font-weight:800;font-size:14px;line-height:1.15;padding:4px 4px;cursor:pointer}
 .modes button small{display:block;font-size:11px;font-weight:700;color:var(--mute)}
 .modes button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--bg)}
 .modes button[aria-pressed=true] small{color:#3b3210}
 </style>
-<header class="top"><span class="badge">לה ליגה 24/6</span><h1>מחולל כרטיסים</h1></header>
+<header class="top"><span class="badge">לה ליגה 24/6</span><h1>מחולל כרטיסים</h1><button type="button" class="btn newcard" id="newcard" aria-label="כרטיס חדש">🆕 חדש</button></header>
+<details class="help"><summary>❓ איך משתמשים (חצי דקה)</summary><ol>
+  <li>בוחרים למעלה סוג כרטיס: עם תמונה, תוצאה, תוצאות, לוח משחקים או הרכבים.</li>
+  <li>הכי מהיר: <b>📸 צילום מסך מ־365</b> בעוזר ה־AI. הוא ממלא את הכרטיס ואת הפוסט לבד.</li>
+  <li>מוסיפים תמונה: לוחצים על הכרטיס, מעלים מהגלריה בטלפון או בוחרים מהגלריה המשותפת.</li>
+  <li>מתקנים מה שצריך בטופס, ובסוף <b>📤 שיתוף</b> שולח את התמונה ואת הטקסט ישר לוואטסאפ.</li>
+  <li>תמיד בודקים שהכול נכון לפני שמפרסמים. כל רענון מתחיל כרטיס נקי.</li>
+</ol></details>
 <nav class="modes" id="tabs" aria-label="סוג כרטיס">
   <button type="button" data-mode="photo" aria-pressed="true">עם תמונה<small>גול · סיום · חדשות</small></button>
   <button type="button" data-mode="score" aria-pressed="false">תוצאה<small>בלי תמונה</small></button>
@@ -40,8 +57,8 @@ button,input,select,textarea{font:inherit;font-weight:700}
   <section class="aibox" aria-label="עוזר AI">
     <h2>✨ עוזר AI</h2>
     <div class="aiacts">
-      <label class="btn solid">📸 צילום מסך מ־365<input type="file" id="aishot" accept="image/*" multiple hidden></label>
-      <button type="button" class="btn" id="ainewsbtn">📰 מטקסט של חדשות</button>
+      <label class="btn solid">📸 צילום מ־365<input type="file" id="aishot" accept="image/*" multiple hidden></label>
+      <button type="button" class="btn" id="ainewsbtn">📰 מטקסט חדשות</button>
     </div>
     <div id="ainews" class="aicol" hidden>
       <textarea id="ainewstext" placeholder="מדביקים כאן טקסט מערוץ אחר, מאתר או מאקס, בכל שפה"></textarea>
@@ -51,7 +68,7 @@ button,input,select,textarea{font:inherit;font-weight:700}
       <label>קוד הצוות (אותו קוד של הגלריה)<input id="aicode" inputmode="numeric" autocomplete="off"></label>
       <button type="button" class="btn solid" id="aicodego">שמירה</button>
     </div>
-    <p class="hint" id="aistatus">צילום מסך של גול, סיום, הרכב או תוצאות ממלא את הכרטיס ואת הפוסט לבד. בהרכב בוחרים שני צילומים, אחד לכל קבוצה. תמיד בודקים לפני שמפרסמים.</p>
+    <p class="hint" id="aistatus">צילום מסך מ־365 של גול, סיום, הרכב, תוצאות או חסרים ממלא את הכרטיס ואת הפוסט לבד. להרכב בוחרים שני צילומים, אחד לכל קבוצה.</p>
   </section>
 </div>
 
@@ -60,6 +77,7 @@ main{max-width:1180px;margin:auto;padding:12px 16px 24px;display:grid;gap:16px}
 @media(min-width:900px){main{grid-template-columns:minmax(0,430px) minmax(0,1fr);align-items:start}.view{position:sticky;top:12px}}
 .frame{position:relative;max-width:430px;margin:auto;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px #000a;background:var(--panel)}
 #cv{display:block;width:100%;height:auto;aspect-ratio:4/5}
+.addph{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);min-height:52px;padding:0 22px;border-radius:26px;border:2px solid var(--gold);background:#070c24d9;color:var(--gold);font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 8px 24px #000a}
 .frame.panning{outline:3px dashed var(--gold);outline-offset:-3px}
 .frame.panning #cv{touch-action:none;cursor:grab}
 .panhint{position:absolute;inset:auto 10px 10px;background:#000c;color:#fff;font-size:13px;border-radius:10px;padding:6px 10px;text-align:center;pointer-events:none}
@@ -70,9 +88,12 @@ main{max-width:1180px;margin:auto;padding:12px 16px 24px;display:grid;gap:16px}
 .checks{list-style:none;margin:10px auto 0;padding:0;max-width:430px;display:grid;gap:6px}
 .checks li{border-radius:10px;padding:8px 12px;font-size:14px;background:#ffb5471a;border:1px solid #ffb54766;color:#ffe2b5}
 .checks li::before{content:"⚠ ";color:var(--warn)}
+.checks li.todo{background:transparent;border-style:dashed;border-color:var(--line);color:var(--mute)}
+.checks li.todo::before{content:"○ ";color:var(--mute)}
 .checks li.ok{background:#5fd39b14;border-color:#5fd39b55;color:#c9f3de}
 .checks li.ok::before{content:"✓ ";color:var(--ok)}
-.post{max-width:430px;margin:14px auto 0;border:2px solid var(--line);border-radius:16px;padding:14px;background:var(--panel2);display:grid;gap:10px}
+.side{display:grid;gap:14px;min-width:0}
+.post{margin:0;border:2px solid var(--line);border-radius:16px;padding:14px;background:var(--panel2);display:grid;gap:10px}
 .post h2{margin:0;font-size:17px;font-weight:900;color:var(--gold)}
 .post label{display:grid;gap:5px;color:var(--soft);font-size:14px}
 #posttext{min-height:230px;font-size:15px;line-height:1.5;resize:vertical}
@@ -83,6 +104,7 @@ main{max-width:1180px;margin:auto;padding:12px 16px 24px;display:grid;gap:16px}
 <section class="view" aria-label="תצוגה מקדימה">
   <div class="frame" id="frame">
     <canvas id="cv" width="1080" height="1350" aria-label="הכרטיס"></canvas>
+    <button type="button" class="addph" id="addph" hidden>📷 הוספת תמונה</button>
     <div class="panhint" id="panhint" hidden>גוררים את התמונה כדי למקם · צובטים עם שתי אצבעות לזום</div>
   </div>
   <div class="tools" id="phototools" hidden>
@@ -90,14 +112,6 @@ main{max-width:1180px;margin:auto;padding:12px 16px 24px;display:grid;gap:16px}
     <button type="button" class="btn" id="panreset">איפוס מיקום</button>
   </div>
   <ul class="checks" id="checks" aria-live="polite"></ul>
-  <section class="post" aria-label="הטקסט לפוסט">
-    <h2>📝 הטקסט לפוסט</h2>
-    <label>שאלה לעוקבים בסוף<input id="postq" autocomplete="off"></label>
-    <textarea id="posttext" dir="rtl" aria-label="הטקסט לפוסט"></textarea>
-    <div class="ptools"><button type="button" class="btn solid" id="postcopy">📋 העתקת הטקסט</button><button type="button" class="btn" id="postreset">🔄 לפי הכרטיס</button></div>
-    <div class="aipost"><input id="ainote" placeholder="הערות ל־AI, למשל: להוסיף שזה הגול ה־10 שלו" aria-label="הערות ל־AI"><button type="button" class="btn" id="aipostgo">✨ שיפור עם AI</button></div>
-    <p class="hint">הטקסט נכתב לבד לפי הכרטיס, בסגנון של הערוץ. אפשר לערוך אותו לפני ההעתקה.</p>
-  </section>
 </section>
 
 <style>
@@ -151,6 +165,7 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;ba
 .aipost{display:flex;gap:8px;flex-wrap:wrap}
 .aipost input{flex:1 1 180px}
 </style>
+<div class="side">
 <form id="f" autocomplete="off">
 
   <!-- card with a photo -->
@@ -161,6 +176,22 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;ba
         <button type="button" data-p="final">🏁 סיום</button>
         <button type="button" data-p="news">📰 חדשות</button>
         <button type="button" data-p="pre">⏰ לפני משחק</button>
+      </div>
+    </section>
+    <section class="card"><h2>תמונה</h2>
+      <div class="upl">
+        <label class="btn solid">📷 העלאה מהגלריה<input type="file" id="photo" accept="image/*" hidden></label>
+        <button type="button" class="btn" id="pastebtn">📋 הדבקה</button>
+        <button type="button" class="btn" id="nophoto">הסרה</button>
+      </div>
+      <button type="button" class="btn galbtn" id="galbtn">🖼️ גלריה משותפת של הצוות</button>
+      <p class="hint" id="photoinfo">בלי תמונה יופיע סמל גדול של הקבוצה.</p>
+      <label id="zoomrow">זום<input type="range" dir="ltr" min="1" max="3" step="0.01" data-path="photo.zoom"></label>
+      <div class="lab" id="siderow">הסמל הגדול (כשאין תמונה)
+        <div class="chips" id="side">
+          <button type="button" data-side="home"></button>
+          <button type="button" data-side="away"></button>
+        </div>
       </div>
     </section>
 
@@ -197,22 +228,6 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;ba
       <p class="hint">הטקסטים בכרטיס נכתבים לבד מהפרטים האלה. אחר כך אפשר לשנות אותם בסעיף הטקסטים.</p>
     </section>
 
-    <section class="card"><h2>תמונה</h2>
-      <div class="upl">
-        <label class="btn solid">📷 העלאה מהגלריה<input type="file" id="photo" accept="image/*" hidden></label>
-        <button type="button" class="btn" id="pastebtn">📋 הדבקה</button>
-        <button type="button" class="btn" id="nophoto">הסרה</button>
-      </div>
-      <button type="button" class="btn galbtn" id="galbtn">🖼️ גלריה משותפת של הצוות</button>
-      <p class="hint" id="photoinfo">בלי תמונה יופיע סמל גדול של הקבוצה.</p>
-      <label id="zoomrow">זום<input type="range" dir="ltr" min="1" max="3" step="0.01" data-path="photo.zoom"></label>
-      <div class="lab" id="siderow">הסמל הגדול (כשאין תמונה)
-        <div class="chips" id="side">
-          <button type="button" data-side="home"></button>
-          <button type="button" data-side="away"></button>
-        </div>
-      </div>
-    </section>
 
     <section class="card"><h2>טקסטים</h2>
       <label>כותרת צהובה<input data-path="photo.title"></label>
@@ -302,12 +317,23 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;ba
     <section class="card"><div><button type="button" class="btn danger" data-clear="lineup">ניקוי ההרכבים</button></div></section>
   </div>
 </form>
+<section class="post" aria-label="הטקסט לפוסט">
+    <h2>📝 הטקסט לפוסט</h2>
+    <label>שאלה לעוקבים בסוף<input id="postq" autocomplete="off"></label>
+    <textarea id="posttext" dir="rtl" aria-label="הטקסט לפוסט"></textarea>
+    <div class="ptools"><button type="button" class="btn solid" id="postcopy">📋 העתקת הטקסט</button><button type="button" class="btn" id="postreset">🔄 לפי הכרטיס</button></div>
+    <div class="aipost"><input id="ainote" placeholder="הערות ל־AI, למשל: להוסיף שזה הגול ה־10 שלו" aria-label="הערות ל־AI"><button type="button" class="btn" id="aipostgo">✨ שיפור עם AI</button></div>
+    <p class="hint">הטקסט נכתב לבד לפי הכרטיס, בסגנון של הערוץ. אפשר לערוך אותו לפני ההעתקה.</p>
+  </section>
+</div>
 </main>
 
 <style>
 .bar{position:fixed;inset:auto 0 0 0;z-index:5;background:#070c24ee;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:2px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 .bar .in{max-width:760px;margin:auto;display:flex;gap:8px;align-items:center}
-.bar .btn{flex:1;min-height:50px;font-size:16px}
+.bar .btn{flex:1;min-height:50px;font-size:16px;padding:0 6px;white-space:nowrap}
+@media(max-width:420px){.bar .btn{font-size:15px}}
+.bar #share{flex:1.3}
 #minibtn{flex:none;padding:0;border:2px solid var(--line);border-radius:8px;background:none;cursor:pointer;line-height:0;overflow:hidden}
 #mini{width:44px;height:55px;display:block}
 .toast{position:fixed;inset:auto 12px calc(86px + env(safe-area-inset-bottom)) 12px;z-index:6;max-width:520px;margin:auto;background:var(--gold);color:var(--bg);border-radius:12px;padding:10px 14px;font-weight:800;text-align:center;box-shadow:0 10px 30px #000a;transition:opacity .25s,transform .25s}
@@ -324,8 +350,9 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;ba
 </style>
 <div class="bar"><div class="in">
   <button type="button" id="minibtn" aria-label="חזרה לתצוגה המקדימה" hidden><canvas id="mini" width="88" height="110"></canvas></button>
-  <button type="button" class="btn solid" id="save">⬇ שמירה</button>
-  <button type="button" class="btn" id="copy">העתקה</button>
+  <button type="button" class="btn solid" id="share">📤 שיתוף</button>
+  <button type="button" class="btn" id="save">⬇ שמירה</button>
+  <button type="button" class="btn" id="copy" aria-label="העתקת התמונה">העתקה</button>
 </div></div>
 <div class="toast hide" id="msg" role="status"></div>
 
@@ -460,7 +487,9 @@ const setP = (p, v) => { const ks = p.split('.'); const last = ks.pop(); ks.redu
 
 /* ---------- images ---------- */
 const logos = {}, custom = {};
-let photo = null, G = null;
+let photo = null, G = null, touched = false;
+const touch = () => { if (!touched) { touched = true; schedule() } };
+['input', 'change'].forEach(t => document.addEventListener(t, touch, true));
 /* most crests are single files; a few rarely used leagues are bundled in packs/*.json */
 const PACK = {}, packs = {};
 function logo(slug) {
@@ -805,7 +834,8 @@ function checks() {
     if (!t) out.push(`חסרה שעה במשחק ${i + 1}.`);
     else if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(t)) out.push(`שעה כותבים כמו 22:00 (משחק ${i + 1}).`);
   });
-  $('#checks').innerHTML = out.length ? [...new Set(out)].slice(0, 6).map(t => `<li>${esc(t)}</li>`).join('') : '<li class="ok">הכרטיס תקין ומוכן לשמירה</li>';
+  $('#checks').innerHTML = out.length ? [...new Set(out)].slice(0, 6).map(t => `<li${touched ? '' : ' class="todo"'}>${esc(t)}</li>`).join('') : '<li class="ok">הכרטיס תקין ומוכן לשמירה</li>';
+  $('#addph').hidden = !(S.mode === 'photo' && !photo);
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
@@ -1066,11 +1096,43 @@ $('#save').addEventListener('click', async () => {
     try { await dl.save({filename: fname(), data: b}); toast('נשמר'); return }
     catch (e) { if (e && e.code === 'declined') { toast('השמירה בוטלה'); return } if (e && e.code === 'rate_limited') { toast('רגע, נסו שוב בעוד כמה שניות'); return } }
   }
+  try { download(b); toast('נשמר בהורדות של הטלפון') } catch (e) { manual() }
+});
+function download(b) {
+  const u = URL.createObjectURL(b), a = document.createElement('a');
+  a.href = u; a.download = fname(); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 8000);
+}
+$('#share').addEventListener('click', async () => {
+  const text = $('#posttext').value.trim();
+  if (text) navigator.clipboard?.writeText(text).catch(() => {});
+  const b = await blob('image/jpeg', .93), file = new File([b], fname(), {type: 'image/jpeg'});
   try {
-    const file = new File([b], fname(), {type: 'image/jpeg'});
+    const full = text ? {files: [file], text} : {files: [file]};
+    if (navigator.canShare && navigator.canShare(full)) { await navigator.share(full); return }
     if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file]}); return }
   } catch (e) { if (e && e.name === 'AbortError') return }
-  manual();
+  try { download(b); toast(text ? 'התמונה נשמרה והטקסט הועתק. מדביקים בוואטסאפ' : 'התמונה נשמרה') } catch (e) { manual() }
+});
+$('#addph').addEventListener('click', () => $('#photo').click());
+const imgOf = list => [...(list || [])].find(f => f.type && f.type.startsWith('image/'));
+document.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault() });
+document.addEventListener('drop', e => {
+  const f = imgOf(e.dataTransfer?.files); if (!f || e.target.closest?.('.aibox')) return;
+  e.preventDefault(); if (S.mode !== 'photo') { toast('תמונה נכנסת רק לכרטיס עם תמונה'); return }
+  setPhotoFromBlob(f); touch(); toast('התמונה נכנסה לכרטיס');
+});
+document.addEventListener('paste', e => {
+  const el = e.target; if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) return;
+  const f = imgOf(e.clipboardData?.files); if (!f || S.mode !== 'photo') return;
+  e.preventDefault(); setPhotoFromBlob(f); touch(); toast('התמונה נכנסה לכרטיס');
+});
+let newArm = 0;
+$('#newcard').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!touched || b.classList.contains('arm')) { location.reload(); return }
+  b.classList.add('arm'); b.textContent = 'בטוח? שוב';
+  clearTimeout(newArm); newArm = setTimeout(() => { b.classList.remove('arm'); b.textContent = '🆕 חדש' }, 3000);
 });
 $('#copy').addEventListener('click', async () => {
   try {

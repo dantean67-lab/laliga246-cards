@@ -1,0 +1,29 @@
+{
+ "name": "לה ליגה 24/6 · מחולל כרטיסים",
+ "short_name": "לה ליגה 24/6",
+ "lang": "he",
+ "dir": "rtl",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#070c24",
+ "theme_color": "#070c24",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
