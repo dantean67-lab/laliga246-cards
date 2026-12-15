@@ -8,13 +8,23 @@ const MODEL = process.env.AI_MODEL || 'google/gemini-3-flash';
 // GROQ_API_KEY (free Groq key, same as Eitan's other apps) -> GEMINI_API_KEY -> Vercel AI Gateway (OIDC).
 const GROQ = process.env.GROQ_API_KEY || '';
 const GEMINI = process.env.GEMINI_API_KEY || '';
+let visionModel = 'qwen/qwen3.8-27b';
+// Groq renames models often: when the vision model is gone, pick the newest qwen model it lists.
+async function refreshVisionModel() {
+  try {
+    const r = await fetch('https://api.groq.com/openai/v1/models', { headers: { authorization: `Bearer ${GROQ}` } });
+    const ids = ((await r.json()).data || []).map(m => m.id).filter(id => /qwen|llama-4|vision|scout|maverick/i.test(id)).sort().reverse();
+    if (ids[0]) { visionModel = ids.find(i => /qwen/i.test(i)) || ids[0]; return true }
+  } catch (e) {}
+  return false;
+}
 function provider(vision) {
   if (GROQ) return { name: 'groq', url: 'https://api.groq.com/openai/v1/chat/completions',
-    model: vision ? (process.env.GROQ_VISION_MODEL || 'qwen/qwen3.6-27b') : (process.env.GROQ_TEXT_MODEL || 'openai/gpt-oss-120b') };
+    model: vision ? (process.env.GROQ_VISION_MODEL || visionModel) : (process.env.GROQ_TEXT_MODEL || 'openai/gpt-oss-120b') };
   if (GEMINI) return { name: 'google', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' };
   return { name: 'gateway', url: 'https://ai-gateway.vercel.sh/v1/chat/completions', model: MODEL };
 }
-async function llm(messages, maxTokens, vision = false) {
+async function llm(messages, maxTokens, vision = false, retry = true) {
   const p = provider(vision);
   const key = p.name === 'groq' ? GROQ : p.name === 'google' ? GEMINI : await getVercelOidcToken();
   const extra = p.name === 'gateway' ? { reasoning: { effort: 'low' } }
@@ -28,6 +38,7 @@ async function llm(messages, maxTokens, vision = false) {
   const text = await r.text();
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   const err = r.ok ? '' : (/customer_verification|credit card/i.test(text) ? 'setup' : r.status === 401 ? 'setup' : r.status === 402 || r.status === 429 || /credit|quota|rate limit|exhaust/i.test(text) ? 'credits' : 'ai');
+  if (!r.ok && retry && vision && p.name === 'groq' && /model_not_found|does not exist/i.test(text) && !process.env.GROQ_VISION_MODEL && await refreshVisionModel()) return llm(messages, maxTokens, vision, false);
   const out = String(data?.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
   return { ok: r.ok, status: r.status, via: p.name, model: p.model, err, text: out, raw: r.ok ? '' : text.slice(0, 300) };
 }
