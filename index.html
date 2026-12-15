@@ -1525,7 +1525,7 @@ $('#whatsnew').addEventListener('click', async () => {
       const x = items[+b.dataset.n];
       try { await runMake(`${x.headline_he}\n${x.facts}\n(${x.official === false ? 'לא רשמי, לפי הדיווחים' : 'רשמי'}${x.source ? ', מקור: ' + x.source : ''}${x.date ? ', ' + x.date : ''})`, [], false); $('#frame').scrollIntoView({behavior: 'smooth', block: 'start'}) } catch (err) { aiErr(err) }
     }));
-    aistat(`מצאתי ${items.length} ידיעות. בוחרים ידיעה ולוחצים ✨ כדי להכין לה כרטיס ופוסט.`);
+    aistat(`מצאתי ${items.length} ידיעות. בוחרים ידיעה ולוחצים ✨ כדי להכין לה כרטיס ופוסט. ה־AI יכול לטעות, אז פותחים את המקור ובודקים לפני שמפרסמים.`);
   } catch (err) { aiErr(err) }
 });
 async function editPost(note) {

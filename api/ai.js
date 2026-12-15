@@ -62,18 +62,18 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
 }
 
 // One web-search call (Groq runs the searches itself). Returns the model's final text.
-async function web(prompt, maxTokens = 3000, model = SEARCH_MODEL, retry = true, { ms = 45000, effort = 'medium' } = {}) {
+async function web(prompt, maxTokens = 3000, model = SEARCH_MODEL, retry = true, { ms = 45000, effort = 'medium', sys = '' } = {}) {
   if (!GROQ) return { ok: false, err: 'setup', text: '' };
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
   let r;
   try { r = await post429(GROQ_URL, {
     method: 'POST', signal: ctl.signal, headers: { authorization: `Bearer ${GROQ}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model, reasoning_effort: effort, max_tokens: maxTokens, tools: [{ type: 'browser_search' }], tool_choice: 'required', messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify({ model, reasoning_effort: effort, max_tokens: maxTokens, tools: [{ type: 'browser_search' }], tool_choice: 'required', messages: [...(sys ? [{ role: 'system', content: sys }] : []), { role: 'user', content: prompt }] }),
   }) } catch (e) { clearTimeout(timer); return { ok: false, err: 'slow', text: '' } }
   const text = await r.text().catch(() => ''); clearTimeout(timer);
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   if (!r.ok) console.error('web', model, r.status, text.slice(0, 300));
-  if (!r.ok && retry && errOf(r, text) === 'busy' && !/per day/i.test(text) && OTHER(model)) return web(prompt, maxTokens, OTHER(model), false, { ms: Math.max(8000, ms - 10000), effort });
+  if (!r.ok && retry && errOf(r, text) === 'busy' && !/per day/i.test(text) && OTHER(model)) return web(prompt, maxTokens, OTHER(model), false, { ms: Math.max(8000, ms - 10000), effort, sys });
   return { ok: r.ok, err: errOf(r, text), text: clean(data?.choices?.[0]?.message?.content) };
 }
 
@@ -276,7 +276,8 @@ async function whatsnew(model = SEARCH_MODEL) {
   const w = await web(`Today is ${today()}. You are the news desk of a Hebrew WhatsApp channel about La Liga and Spanish clubs in Europe.
 Search the web for the most important news of the LAST 24 HOURS: match results and goals, injuries and missing players, official transfers and strong transfer reports, coach news, awards, upcoming matches today. Cover La Liga broadly, not only Barcelona and Real Madrid. Prefer laliga.com, club sites, Marca, AS, Mundo Deportivo, Sport, ESPN, The Athletic, Fabrizio Romano.
 Return ONLY JSON: {"items": [{"headline_he": "short simple Hebrew headline", "facts": "2-4 English sentences with the exact facts from the source", "official": true or false, "date": "YYYY-MM-DD", "source": "site domain", "url": "link"}]}
-Up to 7 items, most important first. Skip anything older than 48 hours. Never invent anything.`, 4000, model);
+Up to 7 items, most important first. Prefer the last 24 hours; skip anything older than 48 hours. Never invent anything: every fact must appear in the source you link.
+"headline_he" is short, correct, simple Hebrew that follows the channel's spellings.`, 4000, model, true, { sys: STYLE });
   if (!w.ok) return { err: w.err || 'ai' };
   const d = parse(w.text);
   const items = (Array.isArray(d?.items) ? d.items : []).filter(x => x && x.headline_he && x.facts).slice(0, 7);
@@ -288,7 +289,7 @@ Up to 7 items, most important first. Skip anything older than 48 hours. Never in
 async function check(text) {
   const w = await web(`Today is ${today()}. Fact-check this Hebrew WhatsApp post about football before it is published:\n"""${text}"""\nSearch the web and check every factual claim (scores, minutes, scorers, dates, times, names, injuries, transfers, records, numbers).
 Return ONLY JSON: {"claims": [{"claim": "the claim in short Hebrew", "verdict": "ok" | "wrong" | "unclear", "note": "short Hebrew explanation, with the correct fact when wrong", "source": "site domain"}]}
-Check at most 8 claims, most important first. "unclear" when you cannot find a reliable source. Write all Hebrew simply.`, 3500);
+Check at most 8 claims, most important first. "unclear" when you cannot find a reliable source. Write all Hebrew simply.`, 3500, SEARCH_MODEL, true, { sys: STYLE });
   if (!w.ok) return { err: w.err || 'ai' };
   const d = parse(w.text);
   if (!Array.isArray(d?.claims)) return { err: 'parse' };
