@@ -151,7 +151,7 @@ const GLOSSARY = `How to read 365Scores screens (Hebrew app):
 - In the match header the HOME team is on the RIGHT and the AWAY team on the LEFT; each score belongs to the team next to it (right_score = home goals).
 - Tabs and menus are not news: משחק, באזז, המלצות, פרטים, הרכבים, חיסורים, סטטיסטיקה, ראש בראש, טבלה, תחזית.
 - "חיסורים" / "לא ישחקו" = players who will NOT play in the upcoming match (injured or suspended). This is never a lineup.
-- "הרכבים" with players on a pitch = the starting eleven. "ספסל" = bench.
+- "הרכבים" with players on a pitch = the starting eleven. "הרכב משוער" = a PREDICTED lineup, not the official one: say so in the post ("ההרכב המשוער") and in "doubts". "ספסל" = bench.
 - A minute in the header (23', 45+2') = live match. "סיום" / "הסתיים" / "FT" = the match is over. A clock time (22:00) or a countdown (8:25:02) = not started yet.
 - Goal events show a ball icon with a minute and the scorer; the newest goal has the highest minute. "פנדל" = penalty, "שער עצמי" = own goal, "בישול" = assist.
 - "הופעות", "שערים", "בישולים" are season stats. "הסטט' נלקחו מהלה ליגה" is only a footnote about where stats come from: ignore it.`;
@@ -178,7 +178,7 @@ How to choose "kind":
 - "results": several finished matches. "fixtures": several upcoming matches with times.
 - "news": everything else (missing players, transfers, quotes, awards, stats, previews). Fill "news".
 Write every name in Hebrew letters only (no Arabic). Use only facts that appear in the input; leave unknown fields empty. The "post" follows the channel style and the example posts exactly.
-OCR repair: the screenshot text was read by OCR and Hebrew letters are often misread (ל/ו/ן, ה/ח/ת, ר/ד, ס/ם, י/ו). Fix player and club names to their real, well-known Hebrew spelling when the club, shirt number and position make it clear (for example Barcelona number 10 read as "לקיני איאקאל" is למין ימאל; Barcelona number 8 read as "פדרו" is פדרי). Fix obvious typos in ordinary words too. If you are not sure who a player is, keep the name as read and add a note to "doubts".
+OCR repair: the screenshot text was read by OCR and Hebrew letters are often misread (ל/ו/ן, ה/ח/ת, ר/ד, ס/ם, י/ו). ALWAYS repair names: for each player, think who wears that shirt number at that club this season; if the OCR letters look like a garbled version of his name, write his standard Hebrew name. Examples: Barcelona 10 "לקיני איאקאל" = למין ימאל; Barcelona 8 "פדרו" = פדרי; Real Madrid 1 "קורואבה" = קורטואה; Real Madrid 22 "וודריגו" = רודיגר; Real Madrid 8 "וולארדה" = ואלוורדה; Real Madrid 6 "קמביווארה" = קמאבינגה; "מלגאה" = מאלגה. Fix obvious typos in ordinary words too. Only when the OCR name does not look like any real player of that club, keep it as read and list it in "doubts". Do not list names you repaired confidently.
 "titles" are short card headlines built ONLY from the facts (never invent VAR decisions, records or drama).`
 
 const TASKS = {
