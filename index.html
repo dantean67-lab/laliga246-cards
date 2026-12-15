@@ -36,6 +36,24 @@ button,input,select,textarea{font:inherit;font-weight:700}
   <button type="button" data-mode="fixtures" aria-pressed="false">לוח משחקים<small>עם שעות</small></button>
   <button type="button" data-mode="lineup" aria-pressed="false">הרכבים<small>שתי הקבוצות</small></button>
 </nav>
+<div class="aiwrap">
+  <section class="aibox" aria-label="עוזר AI">
+    <h2>✨ עוזר AI</h2>
+    <div class="aiacts">
+      <label class="btn solid">📸 צילום מסך מ־365<input type="file" id="aishot" accept="image/*" multiple hidden></label>
+      <button type="button" class="btn" id="ainewsbtn">📰 מטקסט של חדשות</button>
+    </div>
+    <div id="ainews" class="aicol" hidden>
+      <textarea id="ainewstext" placeholder="מדביקים כאן טקסט מערוץ אחר, מאתר או מאקס, בכל שפה"></textarea>
+      <button type="button" class="btn solid" id="ainewsgo">✨ לכתוב כרטיס ופוסט</button>
+    </div>
+    <div id="aicodebox" class="aicol" hidden>
+      <label>קוד הצוות (אותו קוד של הגלריה)<input id="aicode" inputmode="numeric" autocomplete="off"></label>
+      <button type="button" class="btn solid" id="aicodego">שמירה</button>
+    </div>
+    <p class="hint" id="aistatus">צילום מסך של גול, סיום, הרכב או תוצאות ממלא את הכרטיס ואת הפוסט לבד. בהרכב בוחרים שני צילומים, אחד לכל קבוצה. תמיד בודקים לפני שמפרסמים.</p>
+  </section>
+</div>
 
 <style>
 main{max-width:1180px;margin:auto;padding:12px 16px 24px;display:grid;gap:16px}
@@ -121,6 +139,7 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;ba
 .danger.arm{background:#ff8a8a;color:#2a0808;border-color:#ff8a8a}
 .upl{display:flex;gap:8px;flex-wrap:wrap}
 .upl .btn{flex:1 1 140px}
+.aiwrap{max-width:1180px;margin:0 auto;padding:12px 16px 0}
 .aibox{border:2px solid var(--gold);border-radius:16px;padding:14px;display:grid;gap:10px;background:linear-gradient(135deg,#f5c5421f,transparent 60%)}
 .aibox h2{margin:0;font-size:17px;font-weight:900;color:var(--gold)}
 .aiacts{display:flex;gap:8px;flex-wrap:wrap}
@@ -133,22 +152,6 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;ba
 .aipost input{flex:1 1 180px}
 </style>
 <form id="f" autocomplete="off">
-  <section class="aibox" aria-label="עוזר AI">
-    <h2>✨ עוזר AI</h2>
-    <div class="aiacts">
-      <label class="btn solid">📸 צילום מסך מ־365<input type="file" id="aishot" accept="image/*" multiple hidden></label>
-      <button type="button" class="btn" id="ainewsbtn">📰 מטקסט של חדשות</button>
-    </div>
-    <div id="ainews" class="aicol" hidden>
-      <textarea id="ainewstext" placeholder="מדביקים כאן טקסט מערוץ אחר, מאתר או מאקס, בכל שפה"></textarea>
-      <button type="button" class="btn solid" id="ainewsgo">✨ לכתוב כרטיס ופוסט</button>
-    </div>
-    <div id="aicodebox" class="aicol" hidden>
-      <label>קוד הצוות (אותו קוד של הגלריה)<input id="aicode" inputmode="numeric" autocomplete="off"></label>
-      <button type="button" class="btn solid" id="aicodego">שמירה</button>
-    </div>
-    <p class="hint" id="aistatus">צילום מסך של גול, סיום, הרכב או תוצאות ממלא את הכרטיס ואת הפוסט לבד. בהרכב בוחרים שני צילומים, אחד לכל קבוצה. תמיד בודקים לפני שמפרסמים.</p>
-  </section>
 
   <!-- card with a photo -->
   <div data-pane="photo" class="pane">
