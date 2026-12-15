@@ -4,6 +4,25 @@
 import { getVercelOidcToken } from '@vercel/oidc';
 
 const MODEL = process.env.AI_MODEL || 'google/gemini-3-flash';
+// With GEMINI_API_KEY set (free key from Google AI Studio) calls go straight to Google;
+// otherwise they go through Vercel AI Gateway with the project's OIDC token.
+const GEMINI = process.env.GEMINI_API_KEY || '';
+async function llm(messages, maxTokens) {
+  const google = !!GEMINI;
+  const url = google ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' : 'https://ai-gateway.vercel.sh/v1/chat/completions';
+  const model = google ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash') : MODEL;
+  const key = google ? GEMINI : await getVercelOidcToken();
+  const extra = google ? { reasoning_effort: 'low' } : { reasoning: { effort: 'low' } };
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ model, temperature: 0.3, max_tokens: maxTokens, ...extra, messages }),
+  });
+  const text = await r.text();
+  let data = null; try { data = JSON.parse(text) } catch (e) {}
+  const err = r.ok ? '' : (/customer_verification|credit card/i.test(text) ? 'setup' : r.status === 402 || r.status === 429 || /credit|quota|limit|exhaust/i.test(text) ? 'credits' : 'ai');
+  return { ok: r.ok, status: r.status, model, err, text: data?.choices?.[0]?.message?.content || '', raw: r.ok ? '' : text.slice(0, 300) };
+}
 const LINK = 'https://whatsapp.com/channel/0029Vb6BUM39xVJbDG2nGo1w';
 
 const STYLE = `You write for "לה ליגה 24/6", a Hebrew WhatsApp channel about La Liga and Spanish clubs in Europe.
@@ -72,14 +91,8 @@ export async function GET(request) {
   const fake = new Request(request.url, { headers: { 'x-team-code': code } });
   if (!allowed(fake)) return json({ error: 'code' }, 401);
   try {
-    const token = await getVercelOidcToken();
-    const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 20, messages: [{ role: 'user', content: 'Reply with the single word: מוכן' }] }),
-    });
-    const t = await r.text();
-    return json({ status: r.status, model: MODEL, reply: r.ok ? JSON.parse(t)?.choices?.[0]?.message?.content : t.slice(0, 300) }, r.ok ? 200 : 502);
+    const r = await llm([{ role: 'user', content: 'Reply with the single word: מוכן' }], 400);
+    return json({ status: r.status, model: r.model, via: GEMINI ? 'google' : 'gateway', reply: r.ok ? r.text : r.raw, err: r.err }, r.ok ? 200 : 502);
   } catch (e) { return json({ error: String(e).slice(0, 200) }, 500) }
 }
 
@@ -97,21 +110,10 @@ export async function POST(request) {
   const content = [{ type: 'text', text: TASKS[task] + (text ? `\n\n---\n${text}` : '') }];
   images.forEach(url => content.push({ type: 'image_url', image_url: { url } }));
 
-  let token;
-  try { token = await getVercelOidcToken() } catch (e) { return json({ error: 'ai auth' }, 500) }
-  const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, temperature: 0.3, max_tokens: 3000, reasoning: { effort: 'low' },
-      messages: [{ role: 'system', content: STYLE }, { role: 'user', content }] }),
-  });
-  if (!r.ok) {
-    const detail = (await r.text()).slice(0, 300);
-    console.error('ai gateway', r.status, detail);
-    return json({ error: r.status === 402 || /credit|quota|limit/i.test(detail) ? 'credits' : 'ai' }, 502);
-  }
-  const data = await r.json();
-  const out = parse(data?.choices?.[0]?.message?.content);
+  let res;
+  try { res = await llm([{ role: 'system', content: STYLE }, { role: 'user', content }], 3000) } catch (e) { console.error('ai', e); return json({ error: 'ai' }, 502) }
+  if (!res.ok) { console.error('ai', res.status, res.raw); return json({ error: res.err }, 502) }
+  const out = parse(res.text);
   if (!out) return json({ error: 'parse' }, 502);
   return json({ ok: true, result: out });
 }

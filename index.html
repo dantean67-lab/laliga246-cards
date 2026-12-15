@@ -1273,7 +1273,7 @@ async function ai(task, payload) {
 function aiErr(e) {
   const m = e && e.message;
   if (m === 'nocode' || m === 'code') return;
-  aistat(m === 'credits' ? 'נגמרו הקרדיטים החודשיים של ה־AI. הם מתחדשים בכל חודש.' : 'ה־AI לא הצליח הפעם. נסו שוב בעוד רגע.');
+  aistat(m === 'setup' ? 'ה־AI עוד לא מחובר עד הסוף. איתן צריך להשלים הגדרה אחת ב־Vercel.' : m === 'credits' ? 'הגענו למכסה של ה־AI. נסו שוב מאוחר יותר.' : 'ה־AI לא הצליח הפעם. נסו שוב בעוד רגע.');
   toast('ה־AI לא הצליח');
 }
 function findTeam(...qs) {
