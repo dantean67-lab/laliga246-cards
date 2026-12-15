@@ -1247,7 +1247,8 @@ $('#postcopy').addEventListener('click', async () => {
 
 
 /* ---------- AI helper (website only: runs through /api/ai) ---------- */
-const aistat = t => { $('#aistatus').textContent = t };
+const aistat = t => { const el = $('#aistatus'); el.style.whiteSpace = 'pre-line'; el.textContent = t };
+const seenNote = R => { const t = String(R.transcript || '').split('\n').map(x => tx(x)).filter(Boolean).slice(0, 12).join(' · '); return t ? `\n🔎 מה ה־AI קרא בצילום: ${t}\n⚠️ בדקו שהפוסט תואם לצילום לפני שמפרסמים.` : '' };
 function aiBusy(on) { $('.aibox').classList.toggle('busy', on); $('.post').classList.toggle('busy', on) }
 function askCode() { $('#aicodebox').hidden = false; $('#aicode').focus(); aistat('צריך להקליד פעם אחת את קוד הצוות.') }
 $('#aicodego').addEventListener('click', () => {
@@ -1269,7 +1270,7 @@ async function ai(task, payload) {
 function aiErr(e) {
   const m = e && e.message;
   if (m === 'nocode' || m === 'code') return;
-  aistat(m === 'setup' ? 'ה־AI עוד לא מחובר עד הסוף. איתן צריך להשלים הגדרה אחת ב־Vercel.' : m === 'credits' ? 'הגענו למכסה של ה־AI. נסו שוב מאוחר יותר.' : 'ה־AI לא הצליח הפעם. נסו שוב בעוד רגע.');
+  aistat(m === 'setup' ? 'ה־AI עוד לא מחובר עד הסוף. איתן צריך להשלים הגדרה אחת ב־Vercel.' : m === 'credits' ? 'הגענו למכסה של ה־AI. נסו שוב מאוחר יותר.' : m === 'unreadable' ? 'ה־AI לא הצליח לקרוא את הטקסט בצילום, אז לא הכנתי כלום. נסו צילום חד יותר.' : 'ה־AI לא הצליח הפעם. נסו שוב בעוד רגע.');
   toast('ה־AI לא הצליח');
 }
 function findTeam(...qs) {
@@ -1348,7 +1349,7 @@ function applyShot(R) {
   if (k === 'lineup') {
     S.mode = 'lineup';
     const a = applyLineup(R, R.lineup), b = applyLineup(R, R.lineup2);
-    if (!a && !b) { if (R.news) { applyNews(R.news); return 'זה לא הרכב, אז הכנתי כרטיס חדשות ופוסט.' } S.mode = 'photo'; return 'זה לא נראה כמו הרכב על מגרש. לחסרים ולחדשות הכרטיס נבנה מ־📰 או מצילום של מסך חדשות.' }
+    if (!a && !b) { if (R.news) { applyNews(R.news); return 'זה לא הרכב, אז הכנתי כרטיס חדשות ופוסט.' + seenNote(R) } S.mode = 'photo'; return 'זה לא נראה כמו הרכב על מגרש. לחסרים ולחדשות הכרטיס נבנה מ־📰 או מצילום של מסך חדשות.' }
     const h = nameOf('lineup.home.team'), w = nameOf('lineup.away.team');
     if (h && w) S.lineup.sub = `${h} – ${w}`;
     renderXI('home'); renderXI('away');
@@ -1368,7 +1369,7 @@ function applyShot(R) {
     fx ? renderFixes() : renderGames();
     return fx ? 'מילאתי את לוח המשחקים.' : 'מילאתי את התוצאות.';
   }
-  if (R.news) { applyNews(R.news); return 'הכנתי כרטיס חדשות ופוסט לפי הצילום.' }
+  if (R.news) { applyNews(R.news); return 'הכנתי כרטיס חדשות ופוסט לפי הצילום.' + seenNote(R) }
   return 'לא זיהיתי בצילום גול, סיום, הרכב או תוצאות.';
 }
 function afterAI() { keep(); mountTeams(form); fill(); syncUI(); schedule() }

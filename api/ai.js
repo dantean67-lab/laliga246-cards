@@ -59,6 +59,14 @@ Hebrew style rules (follow every one):
 - A post: first line is an emoji and a *bold* headline. Then 2-5 short paragraphs, each starting with an emoji, separated by blank lines. WhatsApp bold is *text*. An asterisk is never glued to a Hebrew prefix letter (write *לברצלונה* or ל־ברצלונה without bold, never ל*ברצלונה*).
 - The post ALWAYS ends with: a blank line, a bold question to the followers ending with " 🤔", a blank line, "📲 לה ליגה 24/6:", a new line, ${LINK}`;
 
+const GLOSSARY = `How to read 365Scores screens (Hebrew app):
+- Menu and tab labels are NOT news: משחק, באזז, המלצות, פרטים, הרכבים, חיסורים, סטטיסטיקה, ראש בראש, טבלה. Ignore them.
+- "חיסורים" or "לא ישחקו" = the players listed below will NOT play in the upcoming match (usually injured). A post about it lists every player by name, exactly as written.
+- "הופעות (15/17)", "שערים (12)", "בישולים (11)" are the player's season stats; "מלך הבישולים" = top assister.
+- "הסטט' נלקחו מהלה ליגה" is only a footnote saying the stats come from La Liga. Ignore it.
+- A countdown like 8:25:02 is the time left until kick-off.
+- Two team names or crests at the top = the upcoming match between them.
+Write ONLY what the text says. Never claim anything about leagues, titles, transfers, sackings or bans unless those exact words appear. If the text is unclear, keep the post short and factual.`;
 const TASKS = {
   shot: `Read the attached screenshot(s) from the 365Scores app (usually Hebrew, right-to-left) and return ONLY a JSON object.
 In Hebrew 365 screens the HOME team is on the RIGHT side of the header and the AWAY team on the LEFT; each score digit sits next to its team.
@@ -72,11 +80,11 @@ JSON shape:
             "rows": [[{"n": "1", "name": "goalkeeper"}], [defenders...], [midfielders...], [attackers...]]},
  "rows": [{"home": "", "away": "", "hs": null, "as": null, "time": "22:00"}],
  "title": "short Hebrew title for the card, or empty",
- "facts": "for kind news: everything the screen shows, as short Hebrew lines (teams, players and the reason each is missing, numbers, dates). Nothing invented."}
+ "transcript": "EVERY line of text visible in the screenshot, copied exactly as written (same language and letters), top to bottom, one per line. No explanations."}
 - kind "goal": the screen announces a goal or the score changed during a live match; describe the newest goal in "goal".
 - kind "final": the match is over; list every scorer in "scorers".
 - kind "lineup" ONLY when the screen shows a starting eleven placed on a pitch in a formation (11 players in rows). A list of injured, suspended or missing players is NOT a lineup.
-- kind "news": anything else worth a post: missing or injured players, standings, stats, a transfer, a quote, an announcement. Fill "facts" and leave the match fields empty unless the screen shows them.
+- kind "news": anything else worth a post: missing or injured players, standings, stats, a transfer, a quote, an announcement. Leave the match fields empty unless the screen shows them; "transcript" matters most here.
 - lineup details: "rows" go from the goalkeeper (first) to the attack (last); inside each row list the players from LEFT to RIGHT exactly as they appear on the screen. Use the Hebrew names as shown. Several screenshots may show each team; then return the first team here and also add "lineup2" with the other team in the same shape.
 - kind "results" or "fixtures": a list of matches.
 Write every name in Hebrew letters only, the way Israeli sports sites write it (ימאל, רפיניה, דה יונג). Never output Arabic letters.
@@ -149,10 +157,11 @@ export async function POST(request) {
   if (!res.ok) { console.error('ai', res.status, res.raw); return json({ error: res.err }, 502) }
   const out = parse(res.text);
   if (!out) return json({ error: 'parse' }, 502);
-  if (task === 'shot' && (out.kind === 'news' || out.kind === 'other' || !out.kind) && (out.facts || out.title)) {
-    const facts = [out.title, out.facts, out.home && `קבוצה: ${out.home}`, out.away && `יריבה: ${out.away}`].filter(Boolean).join('\n');
+  const transcript = String(out.transcript || out.facts || '').trim();
+  if (task === 'shot' && (out.kind === 'news' || out.kind === 'other' || !out.kind)) {
+    if (transcript.replace(/\s/g, '').length < 15) return json({ error: 'unreadable' }, 422);
     try {
-      const w = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: TASKS.news + `\n\n---\nמידע מצילום מסך של אפליקציית 365:\n${facts}` }], 2500);
+      const w = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: TASKS.news + `\n\n${GLOSSARY}\n\n---\nThe exact text that appears on the 365Scores screen, line by line:\n${transcript}` }], 2500);
       const news = w.ok ? parse(w.text) : null;
       if (news) { out.kind = 'news'; out.news = news }
     } catch (e) { console.error('ai news step', e) }
