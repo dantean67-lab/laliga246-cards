@@ -30,12 +30,23 @@ const errOf = (r, text) => r.ok ? '' : (/customer_verification|credit card/i.tes
   : r.status === 402 || r.status === 413 || r.status === 429 || /credit|quota|rate.?limit|exhaust|too large|tokens per/i.test(text) ? 'busy' : 'ai');
 const clean = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/【[^】]*】/g, '').trim();
 
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Groq free tier: on 429 wait what it asks (up to 15s) and try once more.
+async function post429(url, init) {
+  let r = await fetch(url, init);
+  if (r.status === 429) {
+    const t = await r.clone().text();
+    const sec = Number(r.headers.get('retry-after')) || Number((t.match(/try again in ([\d.]+)s/i) || [])[1]) || 6;
+    if (sec <= 15) { await sleep(sec * 1000 + 300); r = await fetch(url, init) }
+  }
+  return r;
+}
 async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low', json = false, retry = true } = {}) {
   const p = provider(vision);
   const key = p.name === 'groq' ? GROQ : p.name === 'google' ? GEMINI : await getVercelOidcToken();
   const extra = p.name === 'gateway' ? { reasoning: { effort } } : /gpt-oss/.test(p.model) || p.name === 'google' ? { reasoning_effort: effort } : {};
   if (json && p.name === 'groq' && /gpt-oss/.test(p.model)) extra.response_format = { type: 'json_object' };
-  const r = await fetch(p.url, {
+  const r = await post429(p.url, {
     method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     body: JSON.stringify({ model: p.model, temperature: vision ? 0 : 0.3, max_tokens: maxTokens, ...extra, messages }),
   });
@@ -49,7 +60,7 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
 // One web-search call (Groq runs the searches itself). Returns the model's final text.
 async function web(prompt, maxTokens = 3000) {
   if (!GROQ) return { ok: false, err: 'setup', text: '' };
-  const r = await fetch(GROQ_URL, {
+  const r = await post429(GROQ_URL, {
     method: 'POST', headers: { authorization: `Bearer ${GROQ}`, 'content-type': 'application/json' },
     body: JSON.stringify({ model: SEARCH_MODEL, reasoning_effort: 'medium', max_tokens: maxTokens, tools: [{ type: 'browser_search' }], tool_choice: 'required', messages: [{ role: 'user', content: prompt }] }),
   });
@@ -68,8 +79,9 @@ const today = () => {
 const STYLE = `You write for "לה ליגה 24/6", a Hebrew WhatsApp channel about La Liga and Spanish clubs in Europe (most followers are Barcelona fans, but the tone is neutral).
 Hebrew style rules (follow every one):
 - Simple, short, lively Hebrew. Neutral tone, never a fan of any club.
-- Club names in full: ברצלונה, ריאל מדריד, אתלטיקו מדריד, אתלטיק בילבאו, ריאל סוסיאדד, ריאל בטיס, סביליה, ולנסיה, ויאריאל, סלטה ויגו, אספניול, חירונה, אוסאסונה, מיורקה, ראיו וייקאנו, אלאבס, חטאפה, לבאנטה, אלצ'ה, ריאל אוביידו, ריאל סרגוסה.
-- Agreed spellings: ימאל, רפיניה, לבנדובסקי, פדרי, גאבי, דה יונג, קובארסי, פליק, אמבפה, ויניסיוס, בלינגהאם, גרימלדו, קאנג־אין לי, חוליאן אלברס, הנצ'קו, קוקורייה, מארק רוקה, קרלוס אספי.
+- Club names in full and spelled exactly so: ברצלונה, ריאל מדריד, אתלטיקו מדריד, אתלטיק בילבאו, ריאל סוסיאדד, ריאל בטיס, סביליה, ולנסיה, ויאריאל, סלטה ויגו, אספניול, חירונה, אוסאסונה, מיורקה, ראיו וייקאנו, אלאבס, חטאפה, לבאנטה, אלצ'ה, ריאל אוביידו, מאלגה, ריאל סרגוסה, לגאנס, אלמריה, גרנדה, קאדיס, לאס פלמאס, ריאל ויאדוליד, ספורטינג חיחון, דפורטיבו לה קורוניה, רסינג סנטנדר.
+- Agreed player spellings: למין ימאל, רפיניה, לבנדובסקי, פדרי, גאבי, פרנקי דה יונג, פאו קובארסי, פרמין לופס, פראן טורס, דני אולמו, ז'ול קונדה, אלחנדרו באלדה, ז'ואאו קנסלו, מרקוס רשפורד, חואן גרסיה, פליק, קיליאן אמבפה, ויניסיוס, ג'וד בלינגהאם, פדה ואלוורדה, ארדה גולר, רודריגו, אנטוניו רודיגר, טיבו קורטואה, צ'אבי אלונסו, ז'וליאן אלברס, גריזמן, סימאונה, גרימלדו, קאנג־אין לי, הנצ'קו, קוקורייה, מארק רוקה, קרלוס אספי.
+- Natural Israeli sports Hebrew. For missing players say "בחוץ", "לא ישחקו", "נעדרים" (never "תיפטר"). For a goal: "כובש", "מבקיע", "בישול של".
 - Minutes in words: "בדקה 15", never 15'. Two goals = "צמד" (never x2), three = "שלושער".
 - Scores: "ברצלונה 2 – 1 ריאל מדריד" (team, its goals, en dash, other goals, other team). Never 2:1.
 - Never use the 📅 emoji. Use ⏰ or 🗓️ for times. Times are Israel time.
@@ -77,7 +89,49 @@ Hebrew style rules (follow every one):
 - "ה־VAR" with a maqaf and no space.
 - NEVER invent facts, numbers, minutes, records or names. Use only the facts you were given. Anything not official is written with "לפי הדיווחים".
 - A post: first line is an emoji and a *bold* headline. Then 2-5 short paragraphs, each starting with an emoji, separated by blank lines. WhatsApp bold is *text*. An asterisk is never glued to a Hebrew prefix letter (write *לברצלונה* or ל־ברצלונה without bold, never ל*ברצלונה*).
+- Write only what matters to fans. Never mention app details: clock times of the phone, countdowns, "net playing time", tab names, the round number unless relevant.
 - The post ALWAYS ends with: a blank line, a bold question to the followers ending with " 🤔", a blank line, "📲 לה ליגה 24/6:", a new line, ${LINK}`;
+
+const EXAMPLES = `Example posts in the channel's style (copy the shape and tone, never the facts):
+
+⚽ *גול לברצלונה!*
+
+🎯 פרמין לופס כובש בדקה 15, אחרי בישול של רפיניה.
+
+📊 מאלגה 0 – 1 ברצלונה
+
+*מי יבקיע את הבא?* 🤔
+
+📲 לה ליגה 24/6:
+${LINK}
+
+---
+🩹 *החסרים של ברצלונה מול סרגוסה*
+
+ברצלונה פותחת הערב את הדרך בגביע המלך מול ריאל סרגוסה, ומגיעה בלי שישה שחקנים:
+
+❌ למין ימאל
+❌ פדרי
+❌ פרנקי דה יונג
+
+⏰ שריקת הפתיחה ב־22:00.
+
+*מי צריך להוביל את ברצלונה הערב?* 🤔
+
+📲 לה ליגה 24/6:
+${LINK}
+
+---
+🏆 *קובארסי הוא הגולדן בוי של 2026*
+
+פאו קובארסי קיבל אמש את הפרס לשחקן הטוב באירופה עד גיל 21, בטקס שנערך בטורינו.
+
+🔵🔴 הוא הזוכה החמישי של ברצלונה, אחרי מסי, פדרי, גאבי וימאל.
+
+*מי יהיה הגולדן בוי הבא של ברצלונה?* 🤔
+
+📲 לה ליגה 24/6:
+${LINK}`;
 
 const READ = `You are an exact OCR reader for football screenshots (mostly the Hebrew 365Scores app, right-to-left).
 For EACH attached image, in the given order, return one entry. Return ONLY JSON:
@@ -123,7 +177,9 @@ How to choose "kind":
 - "lineup": ONLY a starting eleven in a formation (from "pitch" rows). Rows go from the goalkeeper to the attack, each row left to right exactly as given. Two teams = "lineup" + "lineup2".
 - "results": several finished matches. "fixtures": several upcoming matches with times.
 - "news": everything else (missing players, transfers, quotes, awards, stats, previews). Fill "news".
-Write every name in Hebrew letters only (no Arabic). Use only facts that appear in the input; leave unknown fields empty. The "post" follows the channel style exactly.`;
+Write every name in Hebrew letters only (no Arabic). Use only facts that appear in the input; leave unknown fields empty. The "post" follows the channel style and the example posts exactly.
+OCR repair: the screenshot text was read by OCR and Hebrew letters are often misread (ל/ו/ן, ה/ח/ת, ר/ד, ס/ם, י/ו). Fix player and club names to their real, well-known Hebrew spelling when the club, shirt number and position make it clear (for example Barcelona number 10 read as "לקיני איאקאל" is למין ימאל; Barcelona number 8 read as "פדרו" is פדרי). Fix obvious typos in ordinary words too. If you are not sure who a player is, keep the name as read and add a note to "doubts".
+"titles" are short card headlines built ONLY from the facts (never invent VAR decisions, records or drama).`
 
 const TASKS = {
   shot: 'The admin sent screenshots. Below is the exact text the reader copied from them.',
@@ -133,6 +189,7 @@ const TASKS = {
 function fixPost(p) {
   let t = String(p || '').replace(/📅/g, '🗓️').replace(/【[^】]*】/g, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
   if (!t) return t;
+  t = t.replace(/\*([^*\n]+?)\s*🤔\s*\*/g, '*$1* 🤔');
   if (!t.includes(LINK)) t = t.replace(/\n*📲[^\n]*\n?\s*$/, '') + `\n\n📲 לה ליגה 24/6:\n${LINK}`;
   return t;
 }
@@ -162,7 +219,8 @@ async function readImages(images) {
   const r = await llm([{ role: 'user', content }], { maxTokens: 3500, vision: true });
   if (!r.ok) return { err: r.err || 'ai' };
   const d = parse(r.text);
-  const list = Array.isArray(d?.images) ? d.images : [];
+  const seenKeys = new Set();
+  const list = (Array.isArray(d?.images) ? d.images : []).filter(m => { const k = JSON.stringify([m.lines, m.pitch, m.header]); if (seenKeys.has(k)) return false; seenKeys.add(k); return true }).slice(0, images.length);
   if (!list.length && r.text.trim()) return { list: [{ i: 0, kind: 'screenshot', screen: '', lines: r.text.split('\n'), pitch: [] }] };
   return { list };
 }
@@ -192,7 +250,7 @@ async function make({ text, images, webOn }) {
     if (d && Array.isArray(d.facts) && d.facts.length) found = d.facts.map(f => `- ${f.fact}${f.date ? ` (${f.date})` : ''}${f.source ? ` [${f.source}${f.official === false ? ', reports' : ''}]` : ''}`).join('\n') + (d.conflicts?.length ? `\nConflicts to mention in "doubts": ${d.conflicts.join('; ')}` : '');
   }
   const prompt = `${TASKS[images.length && !text.trim() ? 'shot' : 'make']}\nToday is ${today()}.\n\n${GLOSSARY}\n\n${SCHEMA}\n\n---\n${text.trim() ? `What the admin wrote (the main source, current and correct):\n${text.trim()}\n\n` : ''}${seen ? `Exact text copied from the attached images:\n${seen}\n\n` : ''}${found ? `Facts found on the web (background only; never let them override the admin or the screenshots; mention the source type in the post only as "לפי הדיווחים" when not official):\n${found}\n` : ''}`;
-  const r = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: prompt }], { maxTokens: 5000, effort: 'medium', json: true });
+  const r = await llm([{ role: 'system', content: STYLE + '\n\n' + EXAMPLES }, { role: 'user', content: prompt }], { maxTokens: 5000, effort: 'medium', json: true });
   if (!r.ok) return { err: r.err || 'ai' };
   const out = parse(r.text);
   if (!out) return { err: 'parse' };
