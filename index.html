@@ -419,21 +419,14 @@ const FROW = (h, a, time = '') => ({home: T0(h), away: T0(a), time, note: '', hl
 const XI = a => a.map(([n, name]) => ({n: String(n), name}));
 const DEF = {
   mode: 'photo',
-  photo: {preset: 'final', title: '', sub: '', pill: '', note: '', bar: 'score', home: T0('real-madrid'), away: T0('osasuna'), hs: '', as: '', center: '', bartext: '', para: '', side: 'home', fx: .5, fy: .25, zoom: 1,
+  photo: {preset: 'goal', title: '', sub: '', pill: '', note: '', bar: 'score', home: T0('barcelona'), away: T0('real-madrid'), hs: '', as: '', center: '', bartext: '', para: '', side: 'home', fx: .5, fy: .25, zoom: 1,
     goal: {side: 'home', scorer: '', minute: '', assist: '', pen: false}},
   score: {tag: '', home: T0('barcelona'), away: T0('real-madrid'), hs: '', as: '', center: '', lines: '', foot: ''},
   results: {title: '', sub: '', foot: '', rows: [ROW('barcelona', 'real-madrid')]},
-  fixtures: {title: 'משחקי היום', sub: 'יום שלישי · 15.12 · גביע המלך', foot: 'כל השעות לפי שעון ישראל', rows: [
-    FROW('es-zamora', 'real-betis', '20:00'),
-    FROW('es-ce-europa', 'malaga', '20:00'),
-    {...FROW('es-real-zaragoza', 'barcelona', '22:00'), hl: true},
-    FROW('es-fc-cartagena', 'sevilla', '22:00'),
-    FROW('es-antequera', 'villarreal', '22:00')]},
-  lineup: {title: 'ההרכבים הרשמיים', sub: 'אספניול – סלטה ויגו · המחזור ה־16 · 22:00',
-    home: {team: T0('espanyol'), formation: '3-5-2', captain: '8', kit: {body: '#f5f5f5', num: '#003c8c', st: true, stripe: '#005aaa'},
-      players: XI([[1, 'פורטוניו'], [3, 'הרטמן'], [16, "דרקושיץ'"], [5, 'רידל'], [21, 'הינוחו'], [15, 'בריאן'], [8, 'אספוסיטו'], [28, 'הרננדס'], [36, 'סנטיאגו'], [18, 'מרקוס'], [9, 'רוברטו']])},
-    away: {team: T0('celta'), formation: '3-4-3', captain: '3', kit: {body: '#96c8ec', num: '#141e4b', st: false, stripe: '#ffffff'},
-      players: XI([[13, 'ראדו'], [3, 'אלונסו'], [18, 'לאגו'], [20, 'רודריגס'], [22, 'גלאן'], [14, 'פבאס'], [30, 'בורסיו'], [17, 'רואדה'], [23, 'אלוורס'], [11, 'דוראן'], [9, "ז'וטגלה"]])}},
+  fixtures: {title: 'משחקי היום', sub: '', foot: 'כל השעות לפי שעון ישראל', rows: [FROW('barcelona', 'real-madrid')]},
+  lineup: {title: 'ההרכבים הרשמיים', sub: '',
+    home: {team: T0('barcelona'), formation: '4-3-3', captain: '', kit: autoKit('barcelona'), players: XI([])},
+    away: {team: T0('real-madrid'), formation: '4-3-3', captain: '', kit: autoKit('real-madrid'), players: XI([])}},
 };
 const SAMPLE = {
   mode: 'photo',
@@ -456,9 +449,9 @@ function merge(d, v) {
 }
 DEF.postq = '';
 const KEY = 'laliga246-cards-v1';
-let saved = null;
-try { saved = JSON.parse(localStorage.getItem(KEY)) } catch (e) {}
-let S = merge(DEF, saved || SAMPLE);
+// Every visit starts from a clean card (only the team code is remembered).
+try { localStorage.removeItem(KEY) } catch (e) {}
+let S = merge(DEF, null);
 if (!['photo', 'score', 'results', 'fixtures', 'lineup'].includes(S.mode)) S.mode = 'photo';
 ['home', 'away'].forEach(k => { const p = S.lineup[k].players; while (p.length < 11) p.push({n: '', name: ''}); p.length = 11 });
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
