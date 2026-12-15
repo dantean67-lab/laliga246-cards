@@ -272,11 +272,11 @@ async function make({ text, images, webOn }) {
   return { out };
 }
 
-async function whatsnew() {
+async function whatsnew(model = SEARCH_MODEL) {
   const w = await web(`Today is ${today()}. You are the news desk of a Hebrew WhatsApp channel about La Liga and Spanish clubs in Europe.
 Search the web for the most important news of the LAST 24 HOURS: match results and goals, injuries and missing players, official transfers and strong transfer reports, coach news, awards, upcoming matches today. Cover La Liga broadly, not only Barcelona and Real Madrid. Prefer laliga.com, club sites, Marca, AS, Mundo Deportivo, Sport, ESPN, The Athletic, Fabrizio Romano.
 Return ONLY JSON: {"items": [{"headline_he": "short simple Hebrew headline", "facts": "2-4 English sentences with the exact facts from the source", "official": true or false, "date": "YYYY-MM-DD", "source": "site domain", "url": "link"}]}
-Up to 7 items, most important first. Skip anything older than 48 hours. Never invent anything.`, 4000);
+Up to 7 items, most important first. Skip anything older than 48 hours. Never invent anything.`, 4000, model);
   if (!w.ok) return { err: w.err || 'ai' };
   const d = parse(w.text);
   const items = (Array.isArray(d?.items) ? d.items : []).filter(x => x && x.headline_he && x.facts).slice(0, 7);
@@ -315,7 +315,7 @@ export async function GET(request) {
     const res = await make({ text: u.searchParams.get('textonly'), images: [], webOn: !!u.searchParams.get('web') });
     return json({ ms: Date.now() - t0, ...res });
   }
-  if (u.searchParams.get('news')) { const res = await whatsnew(); return json({ ms: Date.now() - t0, ...res }) }
+  if (u.searchParams.get('news')) { const res = await whatsnew(u.searchParams.get('m') === '120' ? 'openai/gpt-oss-120b' : SEARCH_MODEL); return json({ ms: Date.now() - t0, ...res }) }
   if (u.searchParams.get('search')) {
     const r = await web(`Today is ${today()}. Search the web: what is the next match of FC Barcelona and when does it start (Israel time)? Answer in one short Hebrew sentence with the source site.`, 1500);
     return json({ ms: Date.now() - t0, ok: r.ok, err: r.err, reply: r.text });
