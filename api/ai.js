@@ -99,6 +99,11 @@ export async function GET(request) {
   const code = new URL(request.url).searchParams.get('code') || '';
   const fake = new Request(request.url, { headers: { 'x-team-code': code } });
   if (!allowed(fake)) return json({ error: 'code' }, 401);
+  if (GROQ && new URL(request.url).searchParams.get('models')) {
+    const r = await fetch('https://api.groq.com/openai/v1/models', { headers: { authorization: `Bearer ${GROQ}` } });
+    const d = await r.json().catch(() => ({}));
+    return json({ status: r.status, models: (d.data || []).map(m => m.id).sort() });
+  }
   try {
     const r = await llm([{ role: 'user', content: 'Reply with the single word: מוכן' }], 400);
     return json({ status: r.status, model: r.model, via: r.via, reply: r.ok ? r.text : r.raw, err: r.err }, r.ok ? 200 : 502);
