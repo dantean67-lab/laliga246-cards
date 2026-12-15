@@ -77,6 +77,7 @@ main{max-width:1180px;margin:auto;padding:12px 16px 24px;display:grid;gap:16px}
     <label>שאלה לעוקבים בסוף<input id="postq" autocomplete="off"></label>
     <textarea id="posttext" dir="rtl" aria-label="הטקסט לפוסט"></textarea>
     <div class="ptools"><button type="button" class="btn solid" id="postcopy">📋 העתקת הטקסט</button><button type="button" class="btn" id="postreset">🔄 לפי הכרטיס</button></div>
+    <div class="aipost"><input id="ainote" placeholder="הערות ל־AI, למשל: להוסיף שזה הגול ה־10 שלו" aria-label="הערות ל־AI"><button type="button" class="btn" id="aipostgo">✨ שיפור עם AI</button></div>
     <p class="hint">הטקסט נכתב לבד לפי הכרטיס, בסגנון של הערוץ. אפשר לערוך אותו לפני ההעתקה.</p>
   </section>
 </section>
@@ -120,8 +121,34 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;ba
 .danger.arm{background:#ff8a8a;color:#2a0808;border-color:#ff8a8a}
 .upl{display:flex;gap:8px;flex-wrap:wrap}
 .upl .btn{flex:1 1 140px}
+.aibox{border:2px solid var(--gold);border-radius:16px;padding:14px;display:grid;gap:10px;background:linear-gradient(135deg,#f5c5421f,transparent 60%)}
+.aibox h2{margin:0;font-size:17px;font-weight:900;color:var(--gold)}
+.aiacts{display:flex;gap:8px;flex-wrap:wrap}
+.aiacts .btn{flex:1 1 150px}
+.aicol{display:grid;gap:8px}
+.aicol label{display:grid;gap:5px;color:var(--soft);font-size:14px}
+#ainewstext{min-height:120px}
+.aibox.busy,.post.busy{opacity:.6;pointer-events:none}
+.aipost{display:flex;gap:8px;flex-wrap:wrap}
+.aipost input{flex:1 1 180px}
 </style>
 <form id="f" autocomplete="off">
+  <section class="aibox" aria-label="עוזר AI">
+    <h2>✨ עוזר AI</h2>
+    <div class="aiacts">
+      <label class="btn solid">📸 צילום מסך מ־365<input type="file" id="aishot" accept="image/*" multiple hidden></label>
+      <button type="button" class="btn" id="ainewsbtn">📰 מטקסט של חדשות</button>
+    </div>
+    <div id="ainews" class="aicol" hidden>
+      <textarea id="ainewstext" placeholder="מדביקים כאן טקסט מערוץ אחר, מאתר או מאקס, בכל שפה"></textarea>
+      <button type="button" class="btn solid" id="ainewsgo">✨ לכתוב כרטיס ופוסט</button>
+    </div>
+    <div id="aicodebox" class="aicol" hidden>
+      <label>קוד הצוות (אותו קוד של הגלריה)<input id="aicode" inputmode="numeric" autocomplete="off"></label>
+      <button type="button" class="btn solid" id="aicodego">שמירה</button>
+    </div>
+    <p class="hint" id="aistatus">צילום מסך של גול, סיום, הרכב או תוצאות ממלא את הכרטיס ואת הפוסט לבד. בהרכב בוחרים שני צילומים, אחד לכל קבוצה. תמיד בודקים לפני שמפרסמים.</p>
+  </section>
 
   <!-- card with a photo -->
   <div data-pane="photo" class="pane">
@@ -1220,6 +1247,155 @@ $('#postcopy').addEventListener('click', async () => {
   const t = $('#posttext').value;
   try { await navigator.clipboard.writeText(t); toast('הטקסט הועתק. מדביקים בוואטסאפ') }
   catch (e) { const a = $('#posttext'); a.focus(); a.select(); try { document.execCommand('copy'); toast('הטקסט הועתק') } catch (er) { toast('סמנו את הטקסט והעתיקו ידנית') } }
+});
+
+
+/* ---------- AI helper (website only: runs through /api/ai) ---------- */
+const aistat = t => { $('#aistatus').textContent = t };
+function aiBusy(on) { $('.aibox').classList.toggle('busy', on); $('.post').classList.toggle('busy', on) }
+function askCode() { $('#aicodebox').hidden = false; $('#aicode').focus(); aistat('צריך להקליד פעם אחת את קוד הצוות.') }
+$('#aicodego').addEventListener('click', () => {
+  const v = $('#aicode').value.trim(); if (!v) return;
+  gcode = v; try { localStorage.setItem(CODEKEY, gcode) } catch (e) {}
+  $('#aicodebox').hidden = true; aistat('הקוד נשמר. אפשר להשתמש בעוזר.');
+});
+async function ai(task, payload) {
+  if (!gcode) { askCode(); throw new Error('nocode') }
+  aiBusy(true);
+  try {
+    const r = await fetch('/api/ai', {method: 'POST', headers: {'content-type': 'application/json', 'x-team-code': gcode}, body: JSON.stringify({task, ...payload})});
+    if (r.status === 401) { gcode = ''; try { localStorage.removeItem(CODEKEY) } catch (e) {} askCode(); throw new Error('code') }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'ai');
+    return d.result || {};
+  } finally { aiBusy(false) }
+}
+function aiErr(e) {
+  const m = e && e.message;
+  if (m === 'nocode' || m === 'code') return;
+  aistat(m === 'credits' ? 'נגמרו הקרדיטים החודשיים של ה־AI. הם מתחדשים בכל חודש.' : 'ה־AI לא הצליח הפעם. נסו שוב בעוד רגע.');
+  toast('ה־AI לא הצליח');
+}
+function findTeam(...qs) {
+  for (const q of qs) {
+    const n = norm(q); if (!n) continue;
+    let best = null, bs = 0;
+    for (const s in BY) {
+      const t = BY[s]; let sc = 0;
+      if (norm(t.name) === n) sc = 100;
+      else if ((' ' + t.hay + ' ').includes(' ' + n + ' ')) sc = 80;
+      else if (n.split(' ').every(w => t.hay.includes(w))) sc = 60;
+      else { const sk = skel(q).split(' ').filter(w => w.length >= 3); if (sk.length && sk.every(w => t.sk.includes(w))) sc = 40 }
+      if (sc && (sc > bs || (sc === bs && t.i < BY[best].i))) { best = s; bs = sc }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+function setTeam(path, he, en) {
+  const s = findTeam(he, en);
+  if (s) setP(path, {t: s, name: ''}); else if (he || en) setP(path, {t: 'other', name: he || en});
+}
+const nameOf = p => team(p).name || '';
+async function shrink(file, max = 1400) {
+  const im = await decode(file), k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .82);
+}
+const num = v => (v === null || v === undefined || v === '') ? '' : String(v);
+function applyLineup(R, l) {
+  if (!l || !Array.isArray(l.rows) || !l.rows.length) return false;
+  const side = l.team === 'away' ? 'away' : 'home', T = S.lineup[side];
+  setTeam(`lineup.${side}.team`, side === 'home' ? R.home : R.away, side === 'home' ? R.home_en : R.away_en);
+  const rows = l.rows.map(r => (Array.isArray(r) ? r : []).map(p => ({n: num(p && p.n), name: String((p && p.name) || '').trim()})));
+  const players = rows.flat().slice(0, 11); while (players.length < 11) players.push({n: '', name: ''});
+  T.players = players;
+  const f = rows.slice(1).map(r => r.length).join('-');
+  T.formation = /^\d(-\d){1,4}$/.test(String(l.formation || '')) && FROWS(l.formation).reduce((a, b) => a + b, 0) === rows.flat().length ? l.formation : f;
+  const sel = $(`select[data-path="lineup.${side}.formation"]`);
+  if (sel && ![...sel.options].some(o => o.value === T.formation)) sel.add(new Option(T.formation, T.formation));
+  T.captain = num(l.captain);
+  const slug = T.team.t; if (slug && slug !== 'other') T.kit = autoKit(slug);
+  return true;
+}
+function applyShot(R) {
+  const k = R.kind;
+  if (k === 'goal') {
+    const P = S.photo; S.mode = 'photo'; P.preset = 'goal'; P.bar = 'score';
+    setTeam('photo.home', R.home, R.home_en); setTeam('photo.away', R.away, R.away_en);
+    P.hs = num(R.hs); P.as = num(R.as);
+    const g = R.goal || {};
+    P.goal = {side: g.side === 'away' ? 'away' : 'home', scorer: String(g.scorer || ''), minute: num(g.minute), pen: !!g.pen, assist: String(g.assist || '')};
+    applyGoal();
+    return 'מילאתי כרטיס גול. נשאר להוסיף תמונה מהמשחק.';
+  }
+  if (k === 'final') {
+    const P = S.score; S.mode = 'score';
+    setTeam('score.home', R.home, R.home_en); setTeam('score.away', R.away, R.away_en);
+    Object.assign(P, {tag: R.title || 'סיום', hs: num(R.hs), as: num(R.as), center: '', foot: ''});
+    const sc = R.scorers || {}, ln = [];
+    [['home', 'score.home'], ['away', 'score.away']].forEach(([s, p]) => { const a = (sc[s] || []).filter(Boolean); if (a.length) ln.push(`${nameOf(p)}: ${a.join(' · ')}`) });
+    P.lines = ln.join('\n');
+    return 'מילאתי כרטיס סיום.';
+  }
+  if (k === 'lineup') {
+    S.mode = 'lineup';
+    const a = applyLineup(R, R.lineup), b = applyLineup(R, R.lineup2);
+    if (!a && !b) return 'לא הצלחתי לקרוא את ההרכב.';
+    const h = nameOf('lineup.home.team'), w = nameOf('lineup.away.team');
+    if (h && w) S.lineup.sub = `${h} – ${w}`;
+    renderXI('home'); renderXI('away');
+    return b ? 'מילאתי את שני ההרכבים.' : 'מילאתי הרכב אחד. לקבוצה השנייה מעלים צילום נוסף.';
+  }
+  if (k === 'results' || k === 'fixtures') {
+    const fx = k === 'fixtures', P = S[k], max = fx ? 8 : 6;
+    const rows = (R.rows || []).slice(0, max);
+    if (!rows.length) return 'לא מצאתי משחקים בצילום.';
+    S.mode = k;
+    P.rows = rows.map(() => fx ? FROW('barcelona', 'real-madrid') : ROW('barcelona', 'real-madrid'));
+    rows.forEach((r, i) => {
+      setTeam(`${k}.rows.${i}.home`, r.home, r.home_en); setTeam(`${k}.rows.${i}.away`, r.away, r.away_en);
+      if (fx) P.rows[i].time = String(r.time || ''); else { P.rows[i].hs = num(r.hs); P.rows[i].as = num(r.as) }
+    });
+    if (R.title) P.title = R.title;
+    fx ? renderFixes() : renderGames();
+    return fx ? 'מילאתי את לוח המשחקים.' : 'מילאתי את התוצאות.';
+  }
+  return 'לא זיהיתי בצילום גול, סיום, הרכב או תוצאות.';
+}
+function afterAI() { keep(); mountTeams(form); fill(); syncUI(); schedule() }
+$('#aishot').addEventListener('change', async e => {
+  const files = [...e.target.files].slice(0, 3); e.target.value = ''; if (!files.length) return;
+  aistat('קורא את צילום המסך…');
+  try {
+    const images = await Promise.all(files.map(f => shrink(f)));
+    const R = await ai('shot', {images});
+    postDirty = false;
+    const msg = applyShot(R); afterAI(); aistat(msg + ' כדאי לעבור על הפרטים.'); toast(msg);
+  } catch (err) { aiErr(err) }
+});
+$('#ainewsbtn').addEventListener('click', () => { const d = $('#ainews'); d.hidden = !d.hidden; if (!d.hidden) $('#ainewstext').focus() });
+$('#ainewsgo').addEventListener('click', async () => {
+  const text = $('#ainewstext').value.trim(); if (!text) { toast('קודם מדביקים טקסט'); return }
+  aistat('כותב כרטיס ופוסט…');
+  try {
+    const R = await ai('news', {text}), P = S.photo;
+    S.mode = 'photo'; P.preset = 'news'; P.bar = 'none';
+    Object.assign(P, {title: String(R.title || ''), sub: String(R.sub || ''), pill: String(R.pill || ''), note: '', side: 'home'});
+    if (R.team || R.team_en) setTeam('photo.home', R.team, R.team_en);
+    afterAI();
+    if (R.post) { $('#posttext').value = R.post; postDirty = true }
+    aistat('הכרטיס והפוסט מוכנים. מוסיפים תמונה ובודקים את העובדות.'); toast('הכרטיס והפוסט מוכנים');
+  } catch (err) { aiErr(err) }
+});
+$('#aipostgo').addEventListener('click', async () => {
+  const draft = $('#posttext').value.trim(); if (!draft) return;
+  const note = $('#ainote').value.trim();
+  try {
+    const R = await ai('post', {text: `טיוטה:\n${draft}${note ? `\n\nהערות המנהל: ${note}` : ''}`});
+    if (R.post) { $('#posttext').value = R.post; postDirty = true; toast('הפוסט שופר. בודקים לפני שמפרסמים') }
+  } catch (err) { aiErr(err) }
 });
 
 /* ---------- start ---------- */
