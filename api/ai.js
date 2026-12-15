@@ -8,7 +8,7 @@ const GROQ = process.env.GROQ_API_KEY || '';
 const GEMINI = process.env.GEMINI_API_KEY || '';
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const TEXT_MODEL = process.env.GROQ_TEXT_MODEL || 'openai/gpt-oss-120b';
-const SEARCH_MODEL = process.env.GROQ_SEARCH_MODEL || 'openai/gpt-oss-120b';
+const SEARCH_MODEL = process.env.GROQ_SEARCH_MODEL || 'openai/gpt-oss-20b';
 // Each Groq model has its own free per-minute budget: when one is busy, the other gpt-oss model takes over.
 const OTHER = m => m === 'openai/gpt-oss-120b' ? 'openai/gpt-oss-20b' : m === 'openai/gpt-oss-20b' ? 'openai/gpt-oss-120b' : '';
 let visionModel = 'qwen/qwen3.8-27b';
@@ -29,6 +29,7 @@ function provider(vision) {
   return { name: 'gateway', url: 'https://ai-gateway.vercel.sh/v1/chat/completions', model: process.env.AI_MODEL || 'google/gemini-3-flash' };
 }
 const errOf = (r, text) => r.ok ? '' : (/customer_verification|credit card/i.test(text) || r.status === 401 ? 'setup'
+  : /per day|\(TPD\)|\(RPD\)/i.test(text) ? 'quota'
   : r.status === 402 || r.status === 413 || r.status === 429 || /credit|quota|rate.?limit|exhaust|too large|tokens per/i.test(text) ? 'busy' : 'ai');
 const clean = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/【[^】]*】/g, '').trim();
 
@@ -56,7 +57,7 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   if (!r.ok && retry && vision && p.name === 'groq' && /model_not_found|does not exist|decommission/i.test(text) && !process.env.GROQ_VISION_MODEL && await refreshVisionModel())
     return llm(messages, { maxTokens, vision, effort, json, retry: false });
-  if (!r.ok && retry && !vision && p.name === 'groq' && errOf(r, text) === 'busy' && OTHER(p.model)) return llm(messages, { maxTokens, vision, effort, json, retry: false, model: OTHER(p.model) });
+  if (!r.ok && retry && !vision && p.name === 'groq' && /busy|quota/.test(errOf(r, text)) && OTHER(p.model)) return llm(messages, { maxTokens, vision, effort, json, retry: false, model: OTHER(p.model) });
   return { ok: r.ok, status: r.status, via: p.name, model: p.model, err: errOf(r, text), text: clean(data?.choices?.[0]?.message?.content), raw: r.ok ? '' : text.slice(0, 300) };
 }
 
@@ -72,7 +73,7 @@ async function web(prompt, maxTokens = 3000, model = SEARCH_MODEL, retry = true,
   const text = await r.text().catch(() => ''); clearTimeout(timer);
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   if (!r.ok) console.error('web', model, r.status, text.slice(0, 300));
-  if (!r.ok && retry && errOf(r, text) === 'busy' && OTHER(model)) return web(prompt, maxTokens, OTHER(model), false, { ms: Math.max(8000, ms - 10000), effort });
+  if (!r.ok && retry && errOf(r, text) === 'busy' && !/per day/i.test(text) && OTHER(model)) return web(prompt, maxTokens, OTHER(model), false, { ms: Math.max(8000, ms - 10000), effort });
   return { ok: r.ok, err: errOf(r, text), text: clean(data?.choices?.[0]?.message?.content) };
 }
 
@@ -251,7 +252,7 @@ async function make({ text, images, webOn }) {
   }
   let found = '';
   if (webOn && text.trim()) {
-    const w = await web(`Today is ${today()}. A Hebrew La Liga news channel admin wrote this (it is current and correct):\n"""${text}"""\nSearch the web for reliable, recent details that complete this item (exact score, minute, players, official status, a relevant record or stat). Prefer club sites, laliga.com, Marca, AS, Mundo Deportivo, Sport, ESPN, The Athletic. Ignore anything older than 3 days unless it is background (a record, a stat).\nReturn ONLY JSON: {"facts": [{"fact": "one fact in English", "date": "YYYY-MM-DD or empty", "source": "site domain", "official": true}], "conflicts": ["any place where the sources disagree with the admin's text"]}`, 2000, 'openai/gpt-oss-20b', true, { ms: 20000, effort: 'low' });
+    const w = await web(`Today is ${today()}. A Hebrew La Liga news channel admin wrote this (it is current and correct):\n"""${text}"""\nSearch the web for reliable, recent details that complete this item (exact score, minute, players, official status, a relevant record or stat). Prefer club sites, laliga.com, Marca, AS, Mundo Deportivo, Sport, ESPN, The Athletic. Ignore anything older than 3 days unless it is background (a record, a stat).\nReturn ONLY JSON: {"facts": [{"fact": "one fact in English", "date": "YYYY-MM-DD or empty", "source": "site domain", "official": true}], "conflicts": ["any place where the sources disagree with the admin's text"]}`, 2000, SEARCH_MODEL, true, { ms: 20000, effort: 'low' });
     const d = w.ok ? parse(w.text) : null;
     if (d && Array.isArray(d.facts) && d.facts.length) found = d.facts.map(f => `- ${f.fact}${f.date ? ` (${f.date})` : ''}${f.source ? ` [${f.source}${f.official === false ? ', reports' : ''}]` : ''}`).join('\n') + (d.conflicts?.length ? `\nConflicts to mention in "doubts": ${d.conflicts.join('; ')}` : '');
   }
