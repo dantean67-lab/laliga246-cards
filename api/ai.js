@@ -127,6 +127,14 @@ export async function GET(request) {
     const r = await llm([{ role: 'user', content: [{ type: 'text', text: 'Copy every line of text in this image exactly, nothing else.' }, { type: 'image_url', image_url: { url: img } }] }], 300, true);
     return json({ model: r.model, via: r.via, status: r.status, reply: r.ok ? r.text : r.raw });
   }
+  if (GROQ && new URL(request.url).searchParams.get('search')) {
+    const t0 = Date.now();
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${GROQ}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ model: 'openai/gpt-oss-120b', reasoning_effort: 'low', max_tokens: 1500, tools: [{ type: 'browser_search' }], tool_choice: 'required',
+        messages: [{ role: 'user', content: 'Search the web: what was the score of the most recent Copa del Rey match of FC Barcelona, and who scored? Answer in one short Hebrew sentence and give the date and the source site.' }] }) });
+    const d = await r.json().catch(() => ({}));
+    return json({ status: r.status, ms: Date.now() - t0, reply: d?.choices?.[0]?.message?.content || '', tools: (d?.choices?.[0]?.message?.executed_tools || []).length, err: r.ok ? '' : JSON.stringify(d).slice(0, 400) });
+  }
   if (GROQ && new URL(request.url).searchParams.get('models')) {
     const r = await fetch('https://api.groq.com/openai/v1/models', { headers: { authorization: `Bearer ${GROQ}` } });
     const d = await r.json().catch(() => ({}));
