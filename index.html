@@ -56,19 +56,20 @@ button,input,select,textarea{font:inherit;font-weight:700}
 <div class="aiwrap">
   <section class="aibox" aria-label="עוזר AI">
     <h2>✨ עוזר AI</h2>
+    <textarea id="aitext" rows="2" placeholder="מה להכין? למשל: גול של ימאל בדקה 23, ברצלונה 1–0 סרגוסה. או מדביקים טקסט חדשות מכל מקום, בכל שפה."></textarea>
     <div class="aiacts">
-      <label class="btn solid">📸 צילום מ־365<input type="file" id="aishot" accept="image/*" multiple hidden></label>
-      <button type="button" class="btn" id="ainewsbtn">📰 מטקסט חדשות</button>
+      <button type="button" class="btn solid" id="aigo">✨ הכנה</button>
+      <label class="btn">📸 צילומים<input type="file" id="aishot" accept="image/*" multiple hidden></label>
     </div>
-    <div id="ainews" class="aicol" hidden>
-      <textarea id="ainewstext" placeholder="מדביקים כאן טקסט מערוץ אחר, מאתר או מאקס, בכל שפה"></textarea>
-      <button type="button" class="btn solid" id="ainewsgo">✨ לכתוב כרטיס ופוסט</button>
-    </div>
+    <label class="check aiweb"><input type="checkbox" id="aiweb" checked> 🌐 להשלים פרטים מהאינטרנט כשכותבים טקסט</label>
+    <button type="button" class="btn" id="whatsnew">🔎 מה חדש בלה ליגה? חיפוש באינטרנט</button>
+    <div id="newslist" class="newslist" hidden></div>
     <div id="aicodebox" class="aicol" hidden>
       <label>קוד הצוות (אותו קוד של הגלריה)<input id="aicode" inputmode="numeric" autocomplete="off"></label>
       <button type="button" class="btn solid" id="aicodego">שמירה</button>
     </div>
-    <p class="hint" id="aistatus">צילום מסך מ־365 של גול, סיום, הרכב, תוצאות או חסרים ממלא את הכרטיס ואת הפוסט לבד. להרכב בוחרים שני צילומים, אחד לכל קבוצה.</p>
+    <p class="hint" id="aistatus">אפשר לכתוב מה קרה, להדביק חדשות, או לבחור צילומי מסך מ־365 (גול, סיום, הרכב, תוצאות, חסרים) יחד עם תמונה מהמשחק. ה־AI ממלא את הכרטיס, שם את התמונה וכותב פוסט.</p>
+    <div id="titlechips" class="tchips" hidden></div>
   </section>
 </div>
 
@@ -160,7 +161,28 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;ba
 .aiacts .btn{flex:1 1 150px}
 .aicol{display:grid;gap:8px}
 .aicol label{display:grid;gap:5px;color:var(--soft);font-size:14px}
-#ainewstext{min-height:120px}
+#aitext{min-height:64px;font-size:16px}
+.aiweb{min-height:36px;font-size:14px}
+.newslist{display:grid;gap:8px}
+.nitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);display:grid;gap:6px}
+.nitem b{color:var(--ink);font-size:15px;line-height:1.4}
+.nitem small{color:var(--mute);font-size:12px}
+.nitem .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nitem .btn{min-height:38px;font-size:14px}
+.nitem a{color:var(--soft);font-size:13px}
+.tag{display:inline-block;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:800;background:#5fd39b22;color:#c9f3de}
+.tag.rep{background:#ffb54722;color:#ffe2b5}
+.tchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
+.tchips button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:800;cursor:pointer;font-size:14px}
+#aistatus.long{color:var(--soft)}
+.qchips{display:flex;gap:6px;flex-wrap:wrap}
+.qchips button{flex:1 1 auto;min-height:40px;padding:0 10px;border-radius:20px;border:2px solid var(--line);background:transparent;color:var(--soft);font-weight:800;cursor:pointer;font-size:14px}
+#postchecks{max-width:none;margin:0}
+#postchecks li{font-size:13px;padding:6px 10px}
+#postchecks li.bad{background:#ff8a8a14;border-color:#ff8a8a66;color:#ffd0d0}
+#postchecks li.bad::before{content:"✗ ";color:#ff8a8a}
+#postchecks li.unk{background:transparent;border-color:var(--line);color:var(--soft)}
+#postchecks li.unk::before{content:"? ";color:var(--mute)}
 .aibox.busy,.post.busy{opacity:.6;pointer-events:none}
 .aipost{display:flex;gap:8px;flex-wrap:wrap}
 .aipost input{flex:1 1 180px}
@@ -322,6 +344,13 @@ input[type=range]{padding:0;min-height:36px;accent-color:var(--gold);border:0;ba
     <label>שאלה לעוקבים בסוף<input id="postq" autocomplete="off"></label>
     <textarea id="posttext" dir="rtl" aria-label="הטקסט לפוסט"></textarea>
     <div class="ptools"><button type="button" class="btn solid" id="postcopy">📋 העתקת הטקסט</button><button type="button" class="btn" id="postreset">🔄 לפי הכרטיס</button></div>
+    <div class="qchips" id="qchips">
+      <button type="button" data-q="קצר יותר: עד 3 פסקאות קצרות.">✂️ קצר יותר</button>
+      <button type="button" data-q="יותר סוחף ומרגש, בלי להוסיף שום עובדה חדשה.">🔥 יותר סוחף</button>
+      <button type="button" data-q="ניסוח נקי ופשוט יותר ותיקון שגיאות כתיב.">🧹 ניסוח נקי</button>
+    </div>
+    <ul class="checks" id="postchecks" aria-live="polite"></ul>
+    <button type="button" class="btn" id="factcheck">🔍 בדיקת עובדות באינטרנט</button>
     <div class="aipost"><input id="ainote" placeholder="הערות ל־AI, למשל: להוסיף שזה הגול ה־10 שלו" aria-label="הערות ל־AI"><button type="button" class="btn" id="aipostgo">✨ שיפור עם AI</button></div>
     <p class="hint">הטקסט נכתב לבד לפי הכרטיס, בסגנון של הערוץ. אפשר לערוך אותו לפני ההעתקה.</p>
   </section>
@@ -1297,6 +1326,7 @@ function updatePost() {
   $('#postq').placeholder = QDEF[qKey()] || 'מה דעתכם?';
   if (document.activeElement !== $('#postq')) $('#postq').value = S.postq || '';
   if (!postDirty) $('#posttext').value = postText();
+  postRules();
 }
 $('#posttext').addEventListener('input', () => { postDirty = true });
 $('#postq').addEventListener('input', e => { S.postq = e.target.value; keep(); postDirty = false; updatePost() });
@@ -1311,7 +1341,7 @@ $('#postcopy').addEventListener('click', async () => {
 /* ---------- AI helper (website only: runs through /api/ai) ---------- */
 const aistat = t => { const el = $('#aistatus'); el.style.whiteSpace = 'pre-line'; el.textContent = t };
 const seenNote = R => { const t = String(R.transcript || '').split('\n').map(x => tx(x)).filter(Boolean).slice(0, 12).join(' · '); return t ? `\n🔎 מה ה־AI קרא בצילום: ${t}\n⚠️ בדקו שהפוסט תואם לצילום לפני שמפרסמים.` : '' };
-function aiBusy(on) { $('.aibox').classList.toggle('busy', on); $('.post').classList.toggle('busy', on) }
+function aiBusy(on) { $('.aibox').classList.toggle('busy', on); $('.post').classList.toggle('busy', on); document.body.classList.toggle('aiwait', on) }
 function askCode() { $('#aicodebox').hidden = false; $('#aicode').focus(); aistat('צריך להקליד פעם אחת את קוד הצוות.') }
 $('#aicodego').addEventListener('click', () => {
   const v = $('#aicode').value.trim(); if (!v) return;
@@ -1332,7 +1362,7 @@ async function ai(task, payload) {
 function aiErr(e) {
   const m = e && e.message;
   if (m === 'nocode' || m === 'code') return;
-  aistat(m === 'setup' ? 'ה־AI עוד לא מחובר עד הסוף. איתן צריך להשלים הגדרה אחת ב־Vercel.' : m === 'credits' ? 'הגענו למכסה של ה־AI. נסו שוב מאוחר יותר.' : m === 'unreadable' ? 'ה־AI לא הצליח לקרוא את הטקסט בצילום, אז לא הכנתי כלום. נסו צילום חד יותר.' : 'ה־AI לא הצליח הפעם. נסו שוב בעוד רגע.');
+  aistat(m === 'setup' ? 'ה־AI עוד לא מחובר עד הסוף. איתן צריך להשלים הגדרה אחת ב־Vercel.' : m === 'credits' || m === 'busy' ? 'יש עומס על ה־AI החינמי. מחכים דקה ומנסים שוב.' : m === 'empty' ? 'לא נמצא מה להכין. נסו לנסח אחרת.' : m === 'unreadable' ? 'ה־AI לא הצליח לקרוא את הטקסט בצילום, אז לא הכנתי כלום. נסו צילום חד יותר.' : 'ה־AI לא הצליח הפעם. נסו שוב בעוד רגע.');
   toast('ה־AI לא הצליח');
 }
 function findTeam(...qs) {
@@ -1411,7 +1441,7 @@ function applyShot(R) {
   if (k === 'lineup') {
     S.mode = 'lineup';
     const a = applyLineup(R, R.lineup), b = applyLineup(R, R.lineup2);
-    if (!a && !b) { if (R.news) { applyNews(R.news); return 'זה לא הרכב, אז הכנתי כרטיס חדשות ופוסט.' + seenNote(R) } S.mode = 'photo'; return 'זה לא נראה כמו הרכב על מגרש. לחסרים ולחדשות הכרטיס נבנה מ־📰 או מצילום של מסך חדשות.' }
+    if (!a && !b) { if (R.news) { applyNews(R.news); return 'זה לא הרכב, אז הכנתי כרטיס חדשות ופוסט.' } S.mode = 'photo'; return 'זה לא נראה כמו הרכב על מגרש. לחדשות כותבים מה קרה בתיבה של העוזר.' }
     const h = nameOf('lineup.home.team'), w = nameOf('lineup.away.team');
     if (h && w) S.lineup.sub = `${h} – ${w}`;
     renderXI('home'); renderXI('away');
@@ -1431,40 +1461,90 @@ function applyShot(R) {
     fx ? renderFixes() : renderGames();
     return fx ? 'מילאתי את לוח המשחקים.' : 'מילאתי את התוצאות.';
   }
-  if (R.news) { applyNews(R.news); return 'הכנתי כרטיס חדשות ופוסט לפי הצילום.' + seenNote(R) }
+  if (R.news) { applyNews(R.news); return R.transcript ? 'הכנתי כרטיס חדשות ופוסט לפי הצילום.' : 'הכנתי כרטיס חדשות ופוסט.' }
   return 'לא זיהיתי בצילום גול, סיום, הרכב או תוצאות.';
 }
 function afterAI() { keep(); mountTeams(form); fill(); syncUI(); schedule() }
+const LINK246 = 'https://whatsapp.com/channel/0029Vb6BUM39xVJbDG2nGo1w';
+function postRules() {
+  const t = $('#posttext').value, out = [];
+  if (!t.trim()) { $('#postchecks').innerHTML = ''; return }
+  if (t.includes('📅')) out.push('יש 📅 בפוסט. מחליפים ב־⏰ או 🗓️.');
+  if (/(^|[^\d:])\d{1,2}\s*:\s*\d(?!\d)/.test(t)) out.push('תוצאה כותבים עם קו, כמו ברצלונה 2 – 1 ריאל מדריד, לא 2:1.');
+  if (/(^|\s)[בהוכלמש]\*\S/.test(t)) out.push('כוכבית צמודה לאות שימוש (כמו ל*ברצלונה). מעבירים את הכוכבית לפני האות.');
+  if (/\d+\s?'(?![א-ת])/.test(t) || /\d+′/.test(t)) out.push('דקות כותבים במילים: "בדקה 15", לא 15\'.');
+  if (/\bx\s?[23]\b|\b[23]\s?x\b/i.test(t)) out.push('במקום x2 כותבים צמד, ובמקום x3 שלושער.');
+  if (/[؀-ۿ]/.test(t)) out.push('יש בפוסט אותיות בערבית. מתקנים את השם.');
+  if (!/🤔/.test(t)) out.push('חסרה שאלה לעוקבים בסוף (עם 🤔).');
+  if (!t.includes(LINK246)) out.push('חסר הקישור לערוץ בסוף הפוסט.');
+  $('#postchecks').innerHTML = out.length ? out.map(x => `<li>${esc(x)}</li>`).join('') : '<li class="ok">הפוסט עומד בכללי הערוץ</li>';
+}
+$('#posttext').addEventListener('input', postRules);
+const setPost = t => { $('#posttext').value = t; postDirty = true; postRules() };
+function showTitles(list) {
+  const box = $('#titlechips'), key = S.mode === 'score' ? 'tag' : 'title', arr = (list || []).map(tx).filter(Boolean).slice(0, 3);
+  if (!arr.length || !(key in S[S.mode])) { box.hidden = true; return }
+  box.innerHTML = '<span>כותרות אחרות:</span>' + arr.map(t => `<button type="button">${esc(t)}</button>`).join('');
+  box.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { S[S.mode][key] = arr[i]; keep(); fill(); schedule(); toast('הכותרת הוחלפה') }));
+  box.hidden = false;
+}
+async function runMake(text, files, webOn) {
+  const imgs = files.length ? await Promise.all(files.map(f => shrink(f))) : [];
+  aistat(files.length ? 'קורא את הצילומים ובונה את הכרטיס… (כ־10 שניות)' : webOn ? 'מחפש פרטים באינטרנט וכותב… (עד חצי דקה)' : 'כותב כרטיס ופוסט…');
+  $('#titlechips').hidden = true;
+  const R = await ai('make', {text, images: imgs, web: webOn});
+  postDirty = false; aiPost = '';
+  let msg = applyShot(R);
+  const ph = Number.isInteger(R.photo) && files[R.photo] && S.mode === 'photo' ? files[R.photo] : null;
+  afterAI();
+  if (ph) { setPhotoFromBlob(ph); msg = msg.replace(' נשאר להוסיף תמונה מהמשחק.', ' התמונה כבר בפנים.') }
+  if (R.post) setPost(R.post); else if (aiPost) setPost(aiPost);
+  showTitles(R.titles);
+  const doubts = (R.doubts || []).map(tx).filter(Boolean).slice(0, 4);
+  aistat(msg + (R.web ? '\n🌐 נוספו פרטים מהאינטרנט. ודאו שהם נכונים.' : '') + (doubts.length ? '\n❓ לבדוק: ' + doubts.join(' · ') : '') + (files.length ? seenNote(R) : '\n⚠️ בודקים את הפרטים לפני שמפרסמים.'));
+  $('#aistatus').classList.add('long'); toast(msg.split('.')[0]);
+  return R;
+}
 $('#aishot').addEventListener('change', async e => {
-  const files = [...e.target.files].slice(0, 3); e.target.value = ''; if (!files.length) return;
-  aistat('קורא את צילום המסך…');
+  const files = [...e.target.files].slice(0, 4); e.target.value = ''; if (!files.length) return;
+  try { await runMake($('#aitext').value.trim(), files, false) } catch (err) { aiErr(err) }
+});
+$('#aigo').addEventListener('click', async () => {
+  const text = $('#aitext').value.trim(); if (!text) { toast('קודם כותבים מה להכין'); $('#aitext').focus(); return }
+  try { await runMake(text, [], $('#aiweb').checked) } catch (err) { aiErr(err) }
+});
+$('#whatsnew').addEventListener('click', async () => {
+  const box = $('#newslist');
+  aistat('מחפש באינטרנט את החדשות של היממה האחרונה… (עד חצי דקה)');
   try {
-    const images = await Promise.all(files.map(f => shrink(f)));
-    const R = await ai('shot', {images});
-    postDirty = false; aiPost = '';
-    const msg = applyShot(R); afterAI();
-    if (aiPost) { $('#posttext').value = aiPost; postDirty = true }
-    aistat(msg + ' כדאי לעבור על הפרטים.'); toast(msg);
+    const R = await ai('whatsnew', {});
+    const items = R.items || [];
+    box.innerHTML = items.map((x, i) => `<div class="nitem"><b>${esc(tx(x.headline_he))}</b><div class="row"><span class="tag${x.official === false ? ' rep' : ''}">${x.official === false ? 'לפי הדיווחים' : 'רשמי'}</span><small>${esc([x.source, x.date].filter(Boolean).join(' · '))}</small>${/^https?:\/\//.test(x.url || '') ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">למקור</a>` : ''}</div><div class="row"><button type="button" class="btn solid" data-n="${i}">✨ הכנת כרטיס ופוסט</button></div></div>`).join('') || '<p class="hint">לא נמצאו חדשות.</p>';
+    box.hidden = false;
+    box.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', async () => {
+      const x = items[+b.dataset.n];
+      try { await runMake(`${x.headline_he}\n${x.facts}\n(${x.official === false ? 'לא רשמי, לפי הדיווחים' : 'רשמי'}${x.source ? ', מקור: ' + x.source : ''}${x.date ? ', ' + x.date : ''})`, [], false); $('#frame').scrollIntoView({behavior: 'smooth', block: 'start'}) } catch (err) { aiErr(err) }
+    }));
+    aistat(`מצאתי ${items.length} ידיעות. בוחרים ידיעה ולוחצים ✨ כדי להכין לה כרטיס ופוסט.`);
   } catch (err) { aiErr(err) }
 });
-$('#ainewsbtn').addEventListener('click', () => { const d = $('#ainews'); d.hidden = !d.hidden; if (!d.hidden) $('#ainewstext').focus() });
-$('#ainewsgo').addEventListener('click', async () => {
-  const text = $('#ainewstext').value.trim(); if (!text) { toast('קודם מדביקים טקסט'); return }
-  aistat('כותב כרטיס ופוסט…');
-  try {
-    const R = await ai('news', {text});
-    applyNews(R); afterAI();
-    if (aiPost) { $('#posttext').value = aiPost; postDirty = true }
-    aistat('הכרטיס והפוסט מוכנים. מוסיפים תמונה ובודקים את העובדות.'); toast('הכרטיס והפוסט מוכנים');
-  } catch (err) { aiErr(err) }
-});
-$('#aipostgo').addEventListener('click', async () => {
+async function editPost(note) {
   const draft = $('#posttext').value.trim(); if (!draft) return;
-  const note = $('#ainote').value.trim();
+  const R = await ai('post', {text: `טיוטה:\n${draft}${note ? `\n\nהבקשה של המנהל: ${note}` : ''}`});
+  if (R.post) { setPost(R.post); toast('הפוסט עודכן. בודקים לפני שמפרסמים') }
+}
+$('#aipostgo').addEventListener('click', () => editPost($('#ainote').value.trim()).catch(aiErr));
+$('#qchips').querySelectorAll('button').forEach(b => b.addEventListener('click', () => editPost(b.dataset.q).catch(aiErr)));
+$('#factcheck').addEventListener('click', async () => {
+  const t = $('#posttext').value.trim(); if (!t) return;
+  const ul = $('#postchecks'); ul.innerHTML = '<li class="unk">בודק את העובדות באינטרנט… (עד חצי דקה)</li>';
   try {
-    const R = await ai('post', {text: `טיוטה:\n${draft}${note ? `\n\nהערות המנהל: ${note}` : ''}`});
-    if (R.post) { $('#posttext').value = R.post; postDirty = true; toast('הפוסט שופר. בודקים לפני שמפרסמים') }
-  } catch (err) { aiErr(err) }
+    const R = await ai('check', {text: t});
+    const cl = R.claims || [];
+    ul.innerHTML = cl.map(c => `<li class="${c.verdict === 'ok' ? 'ok' : c.verdict === 'wrong' ? 'bad' : 'unk'}">${esc(tx(c.claim))}${c.note ? ' – ' + esc(tx(c.note)) : ''}${c.source ? ` <small>(${esc(c.source)})</small>` : ''}</li>`).join('') || '<li class="unk">לא נמצאו טענות לבדיקה.</li>';
+    const bad = cl.filter(c => c.verdict === 'wrong').length;
+    toast(bad ? `נמצאו ${bad} טעויות אפשריות` : 'לא נמצאו טעויות');
+  } catch (err) { postRules(); aiErr(err) }
 });
 
 /* ---------- start ---------- */

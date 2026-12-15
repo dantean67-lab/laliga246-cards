@@ -1,9 +1,33 @@
 {
   "rewrites": [
-    { "source": "/gimg/:path*", "destination": "https://kcgsxpfxhaj24lyr.public.blob.vercel-storage.com/:path*" }
+    {
+      "source": "/gimg/:path*",
+      "destination": "https://kcgsxpfxhaj24lyr.public.blob.vercel-storage.com/:path*"
+    }
   ],
   "headers": [
-    { "source": "/(logos|fonts)/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=604800, stale-while-revalidate=86400" }] },
-    { "source": "/sprite.png", "headers": [{ "key": "cache-control", "value": "public, max-age=86400" }] }
-  ]
+    {
+      "source": "/(logos|fonts)/(.*)",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/sprite.png",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "api/ai.js": {
+      "maxDuration": 60
+    }
+  }
 }
