@@ -66,6 +66,23 @@ function parse(text) {
   return null;
 }
 
+// Health check for the team: GET /api/ai?code=<team code> asks the model for one word.
+export async function GET(request) {
+  const code = new URL(request.url).searchParams.get('code') || '';
+  const fake = new Request(request.url, { headers: { 'x-team-code': code } });
+  if (!allowed(fake)) return json({ error: 'code' }, 401);
+  try {
+    const token = await getVercelOidcToken();
+    const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 20, messages: [{ role: 'user', content: 'Reply with the single word: מוכן' }] }),
+    });
+    const t = await r.text();
+    return json({ status: r.status, model: MODEL, reply: r.ok ? JSON.parse(t)?.choices?.[0]?.message?.content : t.slice(0, 300) }, r.ok ? 200 : 502);
+  } catch (e) { return json({ error: String(e).slice(0, 200) }, 500) }
+}
+
 export async function POST(request) {
   if (!allowed(request)) return json({ error: 'code' }, 401);
   let body;
