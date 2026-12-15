@@ -1300,6 +1300,14 @@ function setTeam(path, he, en) {
   if (s) setP(path, {t: s, name: ''}); else if (he || en) setP(path, {t: 'other', name: he || en});
 }
 const nameOf = p => team(p).name || '';
+const tx = t => String(t ?? '').replace(/[\u0600-\u06FF\u0750-\u077F]+/g, '').replace(/\s+/g, ' ').trim();
+let aiPost = '';
+function applyNews(N) {
+  const P = S.photo; S.mode = 'photo'; P.preset = 'news'; P.bar = 'none';
+  Object.assign(P, {title: tx(N.title), sub: tx(N.sub), pill: tx(N.pill), note: '', side: 'home'});
+  if (N.team || N.team_en) setTeam('photo.home', N.team, N.team_en);
+  aiPost = N.post || '';
+}
 async function shrink(file, max = 1400) {
   const im = await decode(file), k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
   const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
@@ -1311,7 +1319,9 @@ function applyLineup(R, l) {
   if (!l || !Array.isArray(l.rows) || !l.rows.length) return false;
   const side = l.team === 'away' ? 'away' : 'home', T = S.lineup[side];
   setTeam(`lineup.${side}.team`, side === 'home' ? R.home : R.away, side === 'home' ? R.home_en : R.away_en);
-  const rows = l.rows.map(r => (Array.isArray(r) ? r : []).map(p => ({n: num(p && p.n), name: String((p && p.name) || '').trim()})));
+  const rows = l.rows.map(r => (Array.isArray(r) ? r : []).map(p => ({n: num(p && p.n), name: tx(p && p.name)}))).filter(r => r.length);
+  const total = rows.flat().length;
+  if (rows.length < 3 || total < 10 || total > 11 || !rows.some(r => r.length >= 2)) return false;
   const players = rows.flat().slice(0, 11); while (players.length < 11) players.push({n: '', name: ''});
   T.players = players;
   const f = rows.slice(1).map(r => r.length).join('-');
@@ -1329,7 +1339,7 @@ function applyShot(R) {
     setTeam('photo.home', R.home, R.home_en); setTeam('photo.away', R.away, R.away_en);
     P.hs = num(R.hs); P.as = num(R.as);
     const g = R.goal || {};
-    P.goal = {side: g.side === 'away' ? 'away' : 'home', scorer: String(g.scorer || ''), minute: num(g.minute), pen: !!g.pen, assist: String(g.assist || '')};
+    P.goal = {side: g.side === 'away' ? 'away' : 'home', scorer: tx(g.scorer), minute: num(g.minute), pen: !!g.pen, assist: tx(g.assist)};
     applyGoal();
     return 'מילאתי כרטיס גול. נשאר להוסיף תמונה מהמשחק.';
   }
@@ -1338,14 +1348,14 @@ function applyShot(R) {
     setTeam('score.home', R.home, R.home_en); setTeam('score.away', R.away, R.away_en);
     Object.assign(P, {tag: R.title || 'סיום', hs: num(R.hs), as: num(R.as), center: '', foot: ''});
     const sc = R.scorers || {}, ln = [];
-    [['home', 'score.home'], ['away', 'score.away']].forEach(([s, p]) => { const a = (sc[s] || []).filter(Boolean); if (a.length) ln.push(`${nameOf(p)}: ${a.join(' · ')}`) });
+    [['home', 'score.home'], ['away', 'score.away']].forEach(([s, p]) => { const a = (sc[s] || []).map(tx).filter(Boolean); if (a.length) ln.push(`${nameOf(p)}: ${a.join(' · ')}`) });
     P.lines = ln.join('\n');
     return 'מילאתי כרטיס סיום.';
   }
   if (k === 'lineup') {
     S.mode = 'lineup';
     const a = applyLineup(R, R.lineup), b = applyLineup(R, R.lineup2);
-    if (!a && !b) return 'לא הצלחתי לקרוא את ההרכב.';
+    if (!a && !b) { if (R.news) { applyNews(R.news); return 'זה לא הרכב, אז הכנתי כרטיס חדשות ופוסט.' } S.mode = 'photo'; return 'זה לא נראה כמו הרכב על מגרש. לחסרים ולחדשות הכרטיס נבנה מ־📰 או מצילום של מסך חדשות.' }
     const h = nameOf('lineup.home.team'), w = nameOf('lineup.away.team');
     if (h && w) S.lineup.sub = `${h} – ${w}`;
     renderXI('home'); renderXI('away');
@@ -1365,6 +1375,7 @@ function applyShot(R) {
     fx ? renderFixes() : renderGames();
     return fx ? 'מילאתי את לוח המשחקים.' : 'מילאתי את התוצאות.';
   }
+  if (R.news) { applyNews(R.news); return 'הכנתי כרטיס חדשות ופוסט לפי הצילום.' }
   return 'לא זיהיתי בצילום גול, סיום, הרכב או תוצאות.';
 }
 function afterAI() { keep(); mountTeams(form); fill(); syncUI(); schedule() }
@@ -1374,8 +1385,10 @@ $('#aishot').addEventListener('change', async e => {
   try {
     const images = await Promise.all(files.map(f => shrink(f)));
     const R = await ai('shot', {images});
-    postDirty = false;
-    const msg = applyShot(R); afterAI(); aistat(msg + ' כדאי לעבור על הפרטים.'); toast(msg);
+    postDirty = false; aiPost = '';
+    const msg = applyShot(R); afterAI();
+    if (aiPost) { $('#posttext').value = aiPost; postDirty = true }
+    aistat(msg + ' כדאי לעבור על הפרטים.'); toast(msg);
   } catch (err) { aiErr(err) }
 });
 $('#ainewsbtn').addEventListener('click', () => { const d = $('#ainews'); d.hidden = !d.hidden; if (!d.hidden) $('#ainewstext').focus() });
@@ -1383,12 +1396,9 @@ $('#ainewsgo').addEventListener('click', async () => {
   const text = $('#ainewstext').value.trim(); if (!text) { toast('קודם מדביקים טקסט'); return }
   aistat('כותב כרטיס ופוסט…');
   try {
-    const R = await ai('news', {text}), P = S.photo;
-    S.mode = 'photo'; P.preset = 'news'; P.bar = 'none';
-    Object.assign(P, {title: String(R.title || ''), sub: String(R.sub || ''), pill: String(R.pill || ''), note: '', side: 'home'});
-    if (R.team || R.team_en) setTeam('photo.home', R.team, R.team_en);
-    afterAI();
-    if (R.post) { $('#posttext').value = R.post; postDirty = true }
+    const R = await ai('news', {text});
+    applyNews(R); afterAI();
+    if (aiPost) { $('#posttext').value = aiPost; postDirty = true }
     aistat('הכרטיס והפוסט מוכנים. מוסיפים תמונה ובודקים את העובדות.'); toast('הכרטיס והפוסט מוכנים');
   } catch (err) { aiErr(err) }
 });

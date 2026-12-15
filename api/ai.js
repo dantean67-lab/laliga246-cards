@@ -63,7 +63,7 @@ const TASKS = {
   shot: `Read the attached screenshot(s) from the 365Scores app (usually Hebrew, right-to-left) and return ONLY a JSON object.
 In Hebrew 365 screens the HOME team is on the RIGHT side of the header and the AWAY team on the LEFT; each score digit sits next to its team.
 JSON shape:
-{"kind": "goal" | "final" | "lineup" | "results" | "fixtures" | "other",
+{"kind": "goal" | "final" | "lineup" | "results" | "fixtures" | "news",
  "home": "home team in Hebrew", "away": "away team in Hebrew", "home_en": "home team in English", "away_en": "away team in English",
  "hs": home goals or null, "as": away goals or null,
  "goal": {"side": "home" | "away", "scorer": "Hebrew surname as shown", "minute": "23" or "90+2", "pen": true/false, "assist": "Hebrew name or empty"},
@@ -71,11 +71,15 @@ JSON shape:
  "lineup": {"team": "home" | "away", "formation": "4-3-3", "captain": "shirt number of the player marked C, or empty",
             "rows": [[{"n": "1", "name": "goalkeeper"}], [defenders...], [midfielders...], [attackers...]]},
  "rows": [{"home": "", "away": "", "hs": null, "as": null, "time": "22:00"}],
- "title": "short Hebrew title for the card, or empty"}
+ "title": "short Hebrew title for the card, or empty",
+ "facts": "for kind news: everything the screen shows, as short Hebrew lines (teams, players and the reason each is missing, numbers, dates). Nothing invented."}
 - kind "goal": the screen announces a goal or the score changed during a live match; describe the newest goal in "goal".
 - kind "final": the match is over; list every scorer in "scorers".
-- kind "lineup": a formation on a pitch. "rows" go from the goalkeeper (first) to the attack (last); inside each row list the players from LEFT to RIGHT exactly as they appear on the screen. Use the Hebrew names as shown. Several screenshots may show each team; then return the first team here and also add "lineup2" with the other team in the same shape.
+- kind "lineup" ONLY when the screen shows a starting eleven placed on a pitch in a formation (11 players in rows). A list of injured, suspended or missing players is NOT a lineup.
+- kind "news": anything else worth a post: missing or injured players, standings, stats, a transfer, a quote, an announcement. Fill "facts" and leave the match fields empty unless the screen shows them.
+- lineup details: "rows" go from the goalkeeper (first) to the attack (last); inside each row list the players from LEFT to RIGHT exactly as they appear on the screen. Use the Hebrew names as shown. Several screenshots may show each team; then return the first team here and also add "lineup2" with the other team in the same shape.
 - kind "results" or "fixtures": a list of matches.
+Write every name in Hebrew letters only, the way Israeli sports sites write it (ימאל, רפיניה, דה יונג). Never output Arabic letters.
 Leave out fields you cannot read. Do not guess names or minutes.`,
   news: `Turn the news text below (any language, maybe a post from another channel) into a card and a ready post for the channel. Return ONLY a JSON object:
 {"title": "headline for the card, up to 34 characters", "sub": "one line under it, up to 55 characters", "pill": "small tag like רשמי or לפי הדיווחים, up to 18 characters",
@@ -140,5 +144,13 @@ export async function POST(request) {
   if (!res.ok) { console.error('ai', res.status, res.raw); return json({ error: res.err }, 502) }
   const out = parse(res.text);
   if (!out) return json({ error: 'parse' }, 502);
+  if (task === 'shot' && (out.kind === 'news' || out.kind === 'other' || !out.kind) && (out.facts || out.title)) {
+    const facts = [out.title, out.facts, out.home && `קבוצה: ${out.home}`, out.away && `יריבה: ${out.away}`].filter(Boolean).join('\n');
+    try {
+      const w = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: TASKS.news + `\n\n---\nמידע מצילום מסך של אפליקציית 365:\n${facts}` }], 2500);
+      const news = w.ok ? parse(w.text) : null;
+      if (news) { out.kind = 'news'; out.news = news }
+    } catch (e) { console.error('ai news step', e) }
+  }
   return json({ ok: true, result: out });
 }
