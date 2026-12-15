@@ -4,65 +4,33 @@
 import { getVercelOidcToken } from '@vercel/oidc';
 
 const MODEL = process.env.AI_MODEL || 'google/gemini-3-flash';
-// With GEMINI_API_KEY set (free key from Google AI Studio) calls go straight to Google;
-// otherwise they go through Vercel AI Gateway with the project's OIDC token.
+// Provider, first one configured wins:
+// GROQ_API_KEY (free Groq key, same as Eitan's other apps) -> GEMINI_API_KEY -> Vercel AI Gateway (OIDC).
+const GROQ = process.env.GROQ_API_KEY || '';
 const GEMINI = process.env.GEMINI_API_KEY || '';
-async function llm(messages, maxTokens) {
-  const google = !!GEMINI;
-  const url = google ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' : 'https://ai-gateway.vercel.sh/v1/chat/completions';
-  const model = google ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash') : MODEL;
-  const key = google ? GEMINI : await getVercelOidcToken();
-  const extra = google ? { reasoning_effort: 'low' } : { reasoning: { effort: 'low' } };
-  const r = await fetch(url, {
+function provider(vision) {
+  if (GROQ) return { name: 'groq', url: 'https://api.groq.com/openai/v1/chat/completions',
+    model: vision ? (process.env.GROQ_VISION_MODEL || 'qwen/qwen3.6-27b') : (process.env.GROQ_TEXT_MODEL || 'openai/gpt-oss-120b') };
+  if (GEMINI) return { name: 'google', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' };
+  return { name: 'gateway', url: 'https://ai-gateway.vercel.sh/v1/chat/completions', model: MODEL };
+}
+async function llm(messages, maxTokens, vision = false) {
+  const p = provider(vision);
+  const key = p.name === 'groq' ? GROQ : p.name === 'google' ? GEMINI : await getVercelOidcToken();
+  const extra = p.name === 'gateway' ? { reasoning: { effort: 'low' } }
+    : p.name === 'google' ? { reasoning_effort: 'low' }
+    : /gpt-oss/.test(p.model) ? { reasoning_effort: 'low' } : {};
+  const r = await fetch(p.url, {
     method: 'POST',
     headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model, temperature: 0.3, max_tokens: maxTokens, ...extra, messages }),
+    body: JSON.stringify({ model: p.model, temperature: 0.3, max_tokens: maxTokens, ...extra, messages }),
   });
   const text = await r.text();
   let data = null; try { data = JSON.parse(text) } catch (e) {}
-  const err = r.ok ? '' : (/customer_verification|credit card/i.test(text) ? 'setup' : r.status === 402 || r.status === 429 || /credit|quota|limit|exhaust/i.test(text) ? 'credits' : 'ai');
-  return { ok: r.ok, status: r.status, model, err, text: data?.choices?.[0]?.message?.content || '', raw: r.ok ? '' : text.slice(0, 300) };
+  const err = r.ok ? '' : (/customer_verification|credit card/i.test(text) ? 'setup' : r.status === 401 ? 'setup' : r.status === 402 || r.status === 429 || /credit|quota|rate limit|exhaust/i.test(text) ? 'credits' : 'ai');
+  const out = String(data?.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  return { ok: r.ok, status: r.status, via: p.name, model: p.model, err, text: out, raw: r.ok ? '' : text.slice(0, 300) };
 }
-const LINK = 'https://whatsapp.com/channel/0029Vb6BUM39xVJbDG2nGo1w';
-
-const STYLE = `You write for "לה ליגה 24/6", a Hebrew WhatsApp channel about La Liga and Spanish clubs in Europe.
-Hebrew style rules (follow every one):
-- Simple, short Hebrew. Neutral tone, not a fan of any club.
-- Club names in full: אתלטיקו מדריד, אתלטיק בילבאו, דפורטיבו לה קורוניה, ראיו וייקאנו, רסינג סנטנדר, ריאל סוסיאדד, ריאל בטיס, סלטה ויגו.
-- Agreed spellings: ויאריאל, ימאל, רפיניה, גרימלדו, קאנג־אין לי, חוליאן אלברס, הנצ'קו, קוקורייה, מארק רוקה, קרלוס אספי.
-- Minutes in words: "בדקה 15", never 15'. Two goals = "צמד" (never x2), three = "שלושער".
-- Scores: "ברצלונה 2 – 1 ריאל מדריד" (team, its goals, en dash, other goals, other team). Never 2:1.
-- Never use the 📅 emoji. Use ⏰ or 🗓️ for times. Times are Israel time.
-- Quotes are paraphrased without quote marks.
-- "ה־VAR" with a maqaf and no space.
-- NEVER invent facts, numbers, minutes or names. Use only what the input shows. If the source says something is not official, write "לפי הדיווחים".
-- A post: first line is an emoji and a *bold* headline. Then 2-5 short paragraphs, each starting with an emoji, separated by blank lines. WhatsApp bold is *text*. An asterisk is never glued to a Hebrew prefix letter (write *לברצלונה* or ל־ברצלונה without bold, never ל*ברצלונה*).
-- The post ALWAYS ends with: a blank line, a bold question to the followers ending with " 🤔", a blank line, "📲 לה ליגה 24/6:", a new line, ${LINK}`;
-
-const TASKS = {
-  shot: `Read the attached screenshot(s) from the 365Scores app (usually Hebrew, right-to-left) and return ONLY a JSON object.
-In Hebrew 365 screens the HOME team is on the RIGHT side of the header and the AWAY team on the LEFT; each score digit sits next to its team.
-JSON shape:
-{"kind": "goal" | "final" | "lineup" | "results" | "fixtures" | "other",
- "home": "home team in Hebrew", "away": "away team in Hebrew", "home_en": "home team in English", "away_en": "away team in English",
- "hs": home goals or null, "as": away goals or null,
- "goal": {"side": "home" | "away", "scorer": "Hebrew surname as shown", "minute": "23" or "90+2", "pen": true/false, "assist": "Hebrew name or empty"},
- "scorers": {"home": ["name, בדקה 23"], "away": []},
- "lineup": {"team": "home" | "away", "formation": "4-3-3", "captain": "shirt number of the player marked C, or empty",
-            "rows": [[{"n": "1", "name": "goalkeeper"}], [defenders...], [midfielders...], [attackers...]]},
- "rows": [{"home": "", "away": "", "hs": null, "as": null, "time": "22:00"}],
- "title": "short Hebrew title for the card, or empty"}
-- kind "goal": the screen announces a goal or the score changed during a live match; describe the newest goal in "goal".
-- kind "final": the match is over; list every scorer in "scorers".
-- kind "lineup": a formation on a pitch. "rows" go from the goalkeeper (first) to the attack (last); inside each row list the players from LEFT to RIGHT exactly as they appear on the screen. Use the Hebrew names as shown. Several screenshots may show each team; then return the first team here and also add "lineup2" with the other team in the same shape.
-- kind "results" or "fixtures": a list of matches.
-Leave out fields you cannot read. Do not guess names or minutes.`,
-  news: `Turn the news text below (any language, maybe a post from another channel) into a card and a ready post for the channel. Return ONLY a JSON object:
-{"title": "headline for the card, up to 34 characters", "sub": "one line under it, up to 55 characters", "pill": "small tag like רשמי or לפי הדיווחים, up to 18 characters",
- "team": "the main club in Hebrew, or empty", "team_en": "the main club in English, or empty", "post": "the full post"}
-Keep only facts from the text. If the text is a rumour, say "לפי הדיווחים".`,
-  post: `Rewrite the draft post below into a better post for the channel, using only its facts plus the admin's notes. Keep scores, names and minutes exactly. Return ONLY a JSON object: {"post": "the full post"}`,
-};
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -92,7 +60,7 @@ export async function GET(request) {
   if (!allowed(fake)) return json({ error: 'code' }, 401);
   try {
     const r = await llm([{ role: 'user', content: 'Reply with the single word: מוכן' }], 400);
-    return json({ status: r.status, model: r.model, via: GEMINI ? 'google' : 'gateway', reply: r.ok ? r.text : r.raw, err: r.err }, r.ok ? 200 : 502);
+    return json({ status: r.status, model: r.model, via: r.via, reply: r.ok ? r.text : r.raw, err: r.err }, r.ok ? 200 : 502);
   } catch (e) { return json({ error: String(e).slice(0, 200) }, 500) }
 }
 
@@ -111,7 +79,7 @@ export async function POST(request) {
   images.forEach(url => content.push({ type: 'image_url', image_url: { url } }));
 
   let res;
-  try { res = await llm([{ role: 'system', content: STYLE }, { role: 'user', content }], 3000) } catch (e) { console.error('ai', e); return json({ error: 'ai' }, 502) }
+  try { res = await llm([{ role: 'system', content: STYLE }, { role: 'user', content }], 3000, images.length > 0) } catch (e) { console.error('ai', e); return json({ error: 'ai' }, 502) }
   if (!res.ok) { console.error('ai', res.status, res.raw); return json({ error: res.err }, 502) }
   const out = parse(res.text);
   if (!out) return json({ error: 'parse' }, 502);
