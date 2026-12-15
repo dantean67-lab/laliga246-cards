@@ -39,7 +39,7 @@ async function post429(url, init) {
   if (r.status === 429) {
     const t = await r.clone().text();
     const sec = Number(r.headers.get('retry-after')) || Number((t.match(/try again in ([\d.]+)s/i) || [])[1]) || 6;
-    if (sec <= 15) { await sleep(sec * 1000 + 300); r = await fetch(url, init) }
+    if (sec <= 8) { await sleep(sec * 1000 + 300); r = await fetch(url, init) }
   }
   return r;
 }
@@ -61,16 +61,18 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
 }
 
 // One web-search call (Groq runs the searches itself). Returns the model's final text.
-async function web(prompt, maxTokens = 3000, model = SEARCH_MODEL, retry = true) {
+async function web(prompt, maxTokens = 3000, model = SEARCH_MODEL, retry = true, { ms = 45000, effort = 'medium' } = {}) {
   if (!GROQ) return { ok: false, err: 'setup', text: '' };
-  const r = await post429(GROQ_URL, {
-    method: 'POST', headers: { authorization: `Bearer ${GROQ}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model, reasoning_effort: 'medium', max_tokens: maxTokens, tools: [{ type: 'browser_search' }], tool_choice: 'required', messages: [{ role: 'user', content: prompt }] }),
-  });
-  const text = await r.text();
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+  let r;
+  try { r = await post429(GROQ_URL, {
+    method: 'POST', signal: ctl.signal, headers: { authorization: `Bearer ${GROQ}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ model, reasoning_effort: effort, max_tokens: maxTokens, tools: [{ type: 'browser_search' }], tool_choice: 'required', messages: [{ role: 'user', content: prompt }] }),
+  }) } catch (e) { clearTimeout(timer); return { ok: false, err: 'slow', text: '' } }
+  const text = await r.text().catch(() => ''); clearTimeout(timer);
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   if (!r.ok) console.error('web', model, r.status, text.slice(0, 300));
-  if (!r.ok && retry && errOf(r, text) === 'busy' && OTHER(model)) return web(prompt, maxTokens, OTHER(model), false);
+  if (!r.ok && retry && errOf(r, text) === 'busy' && OTHER(model)) return web(prompt, maxTokens, OTHER(model), false, { ms: Math.max(8000, ms - 10000), effort });
   return { ok: r.ok, err: errOf(r, text), text: clean(data?.choices?.[0]?.message?.content) };
 }
 
@@ -249,7 +251,7 @@ async function make({ text, images, webOn }) {
   }
   let found = '';
   if (webOn && text.trim()) {
-    const w = await web(`Today is ${today()}. A Hebrew La Liga news channel admin wrote this (it is current and correct):\n"""${text}"""\nSearch the web for reliable, recent details that complete this item (exact score, minute, players, official status, a relevant record or stat). Prefer club sites, laliga.com, Marca, AS, Mundo Deportivo, Sport, ESPN, The Athletic. Ignore anything older than 3 days unless it is background (a record, a stat).\nReturn ONLY JSON: {"facts": [{"fact": "one fact in English", "date": "YYYY-MM-DD or empty", "source": "site domain", "official": true}], "conflicts": ["any place where the sources disagree with the admin's text"]}`, 2000, 'openai/gpt-oss-20b');
+    const w = await web(`Today is ${today()}. A Hebrew La Liga news channel admin wrote this (it is current and correct):\n"""${text}"""\nSearch the web for reliable, recent details that complete this item (exact score, minute, players, official status, a relevant record or stat). Prefer club sites, laliga.com, Marca, AS, Mundo Deportivo, Sport, ESPN, The Athletic. Ignore anything older than 3 days unless it is background (a record, a stat).\nReturn ONLY JSON: {"facts": [{"fact": "one fact in English", "date": "YYYY-MM-DD or empty", "source": "site domain", "official": true}], "conflicts": ["any place where the sources disagree with the admin's text"]}`, 2000, 'openai/gpt-oss-20b', true, { ms: 20000, effort: 'low' });
     const d = w.ok ? parse(w.text) : null;
     if (d && Array.isArray(d.facts) && d.facts.length) found = d.facts.map(f => `- ${f.fact}${f.date ? ` (${f.date})` : ''}${f.source ? ` [${f.source}${f.official === false ? ', reports' : ''}]` : ''}`).join('\n') + (d.conflicts?.length ? `\nConflicts to mention in "doubts": ${d.conflicts.join('; ')}` : '');
   }
