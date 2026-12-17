@@ -97,7 +97,7 @@ Hebrew style rules (follow every one):
 - NEVER invent facts, numbers, minutes, records or names. Use only the facts you were given. Anything not official is written with "לפי הדיווחים".
 - A post: first line is an emoji and a *bold* headline. Then 2-5 short paragraphs, each starting with an emoji, separated by blank lines. WhatsApp bold is *text*. An asterisk is never glued to a Hebrew prefix letter (write *לברצלונה* or ל־ברצלונה without bold, never ל*ברצלונה*).
 - Write only what matters to fans. Never mention app details: clock times of the phone, countdowns, "net playing time", tab names, the round number unless relevant.
-- The post ALWAYS ends with: a blank line, a bold question to the followers ending with " 🤔", a blank line, "📲 לה ליגה 24/6:", a new line, ${LINK}`;
+- The post ALWAYS ends with: a blank line, a bold question to the followers ending with " 🤔", a blank line, "📲 להצטרפות לערוץ 👇", a new line, ${LINK}`;
 
 const EXAMPLES = `Example posts in the channel's style (copy the shape and tone, never the facts):
 
@@ -109,7 +109,7 @@ const EXAMPLES = `Example posts in the channel's style (copy the shape and tone,
 
 *מי יבקיע את הבא?* 🤔
 
-📲 לה ליגה 24/6:
+📲 להצטרפות לערוץ 👇
 ${LINK}
 
 ---
@@ -125,7 +125,7 @@ ${LINK}
 
 *מי צריך להוביל את ברצלונה הערב?* 🤔
 
-📲 לה ליגה 24/6:
+📲 להצטרפות לערוץ 👇
 ${LINK}
 
 ---
@@ -137,7 +137,7 @@ ${LINK}
 
 *מי יהיה הגולדן בוי הבא של ברצלונה?* 🤔
 
-📲 לה ליגה 24/6:
+📲 להצטרפות לערוץ 👇
 ${LINK}`;
 
 const READ = `You are an exact OCR reader for football screenshots (mostly the Hebrew 365Scores app, right-to-left).
@@ -197,7 +197,8 @@ function fixPost(p) {
   let t = String(p || '').replace(/📅/g, '🗓️').replace(/【[^】]*】/g, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
   if (!t) return t;
   t = t.replace(/\*([^*\n]+?)\s*🤔\s*\*/g, '*$1* 🤔');
-  if (!t.includes(LINK)) t = t.replace(/\n*📲[^\n]*\n?\s*$/, '') + `\n\n📲 לה ליגה 24/6:\n${LINK}`;
+  t = t.replace(/📲[^\n]*\n(?=\s*https:\/\/whatsapp\.com\/channel)/, '📲 להצטרפות לערוץ 👇\n');
+  if (!t.includes(LINK)) t = t.replace(/\n*📲[^\n]*\n?\s*$/, '') + `\n\n📲 להצטרפות לערוץ 👇\n${LINK}`;
   return t;
 }
 function json(data, status = 200) {
