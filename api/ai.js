@@ -96,7 +96,7 @@ Hebrew style rules (follow every one):
 - Club names in full and spelled exactly so: ברצלונה, ריאל מדריד, אתלטיקו מדריד, אתלטיק בילבאו, ריאל סוסיאדד, ריאל בטיס, סביליה, ולנסיה, ויאריאל, סלטה ויגו, אספניול, חירונה, אוסאסונה, מיורקה, ראיו וייקאנו, אלאבס, חטאפה, לבאנטה, אלצ'ה, ריאל אוביידו, מאלגה, ריאל סרגוסה, לגאנס, אלמריה, גרנדה, קאדיס, לאס פלמאס, ריאל ויאדוליד, ספורטינג חיחון, דפורטיבו לה קורוניה, רסינג סנטנדר.
 - Agreed player spellings: למין ימאל, רפיניה, לבנדובסקי, פדרי, גאבי, פרנקי דה יונג, פאו קובארסי, פרמין לופס, פראן טורס, דני אולמו, ז'ול קונדה, אלחנדרו באלדה, ז'ואאו קנסלו, מרקוס רשפורד, חואן גרסיה, פליק, קיליאן אמבפה, ויניסיוס, ג'וד בלינגהאם, פדה ואלוורדה, ארדה גולר, רודריגו, אנטוניו רודיגר, טיבו קורטואה, ז'וליאן אלברס, גריזמן, סימאונה, גרימלדו, קאנג־אין לי, דויד האנצקו, מרקוס יורנטה, קוטי רומרו, ג'ונתן דייוויד, קוקורייה, מארק רוקה, קרלוס אספי.
 - Natural Israeli sports Hebrew. For missing players say "בחוץ", "לא ישחקו", "נעדרים" (never "תיפטר"). For a goal: "כובש", "מבקיע", "בישול של".
-- Minutes in words: "בדקה 15", never 15'. Two goals = "צמד" (never x2), three = "שלושער".
+- Minutes in words: "בדקה 15", never 15'. Mention an assist only when you know who gave it. Two goals = "צמד" (never x2), three = "שלושער".
 - Scores: "ברצלונה 2 – 1 ריאל מדריד" (team, its goals, en dash, other goals, other team). Never 2:1. The score line ALWAYS puts the HOME team first (סלטה ויגו 0 – 2 אתלטיקו מדריד when Celta played at home). Never put a bare score like 2–0 inside a sentence or a headline: a score appears only as that full score line. Say a win in words: *ניצחון לאתלטיקו מדריד בוויגו*.
 - A club is feminine in Hebrew: ברצלונה ניצחה, אתלטיקו מדריד מנצחת, ריאל מדריד הפסידה, סביליה חוזרת (never ניצח / מנצח / הפסיד for a club).
 - Never use the 📅 emoji. Use ⏰ or 🗓️ for times. Times are Israel time.
@@ -215,6 +215,9 @@ const FEM = { 'ניצח': 'ניצחה', 'מנצח': 'מנצחת', 'הפסיד': 
 const CLUB_RE = new RegExp(`(${CLUBS.map(c => c.replace(/[.*+?^${}()|[\]\\']/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')}) (${Object.keys(FEM).join('|')})(?=[\\s.,!?:*]|$)`, 'g');
 const AR = { 'ا': 'א', 'أ': 'א', 'إ': 'א', 'آ': 'א', 'ب': 'ב', 'ت': 'ת', 'ث': 'ת', 'ج': 'ג', 'ح': 'ח', 'خ': 'ח', 'د': 'ד', 'ذ': 'ד', 'ر': 'ר', 'ز': 'ז', 'س': 'ס', 'ش': 'ש', 'ص': 'צ', 'ض': 'ד', 'ط': 'ט', 'ظ': 'ז', 'ع': 'ע', 'غ': 'ג', 'ف': 'פ', 'ق': 'ק', 'ك': 'כ', 'ل': 'ל', 'م': 'מ', 'ن': 'נ', 'ه': 'ה', 'ة': 'ה', 'و': 'ו', 'ي': 'י', 'ى': 'י', 'ء': '' };
 const LAT = { a: 'א', b: 'ב', c: 'ק', d: 'ד', e: 'ה', f: 'פ', g: 'ג', h: 'ה', i: 'י', j: 'ח', k: 'ק', l: 'ל', m: 'מ', n: 'נ', o: 'ו', p: 'פ', q: 'ק', r: 'ר', s: 'ס', t: 'ט', u: 'ו', v: 'ו', w: 'ו', x: 'קס', y: 'י', z: 'ז' };
+// A team field that holds only a short or 365-style name gets the channel's full name.
+const SHORT = { 'סרגוסה': 'ריאל סרגוסה', 'סראגוסה': 'ריאל סרגוסה', "סרג'אוסה": 'ריאל סרגוסה', 'סוסיאדד': 'ריאל סוסיאדד', 'בטיס': 'ריאל בטיס', 'אתלטיקו': 'אתלטיקו מדריד', 'ראיו': 'ראיו וייקאנו', 'ראיו ואייקנו': 'ראיו וייקאנו', 'ראיו ואיקנו': 'ראיו וייקאנו', 'סלטה': 'סלטה ויגו', 'דפורטיבו': 'דפורטיבו לה קורוניה', 'דפורטיבו אה קורוניה': 'דפורטיבו לה קורוניה', 'רסינג': 'רסינג סנטנדר', 'ראסינג סנטנדר': 'רסינג סנטנדר', 'אתלטיק': 'אתלטיק בילבאו', 'אתלטיק קלאב': 'אתלטיק בילבאו', 'ריאל': 'ריאל מדריד', 'מלאגה': 'מאלגה', 'בארסה': 'ברצלונה', 'ברסה': 'ברצלונה', 'ספורטינג': 'ספורטינג חיחון', 'אוביידו': 'ריאל אוביידו', 'וילארריאל': 'ויאריאל', 'אלצ׳ה': "אלצ'ה", 'אלצה': "אלצ'ה" };
+const fullClub = t => { const k = fixHe(String(t || '').trim()); return SHORT[k] || k };
 function fixHe(t) {
   return String(t || '').replace(/[\u0600-\u06FF]/g, c => AR[c] ?? '')
     .replace(/[א-ת][a-z]+|[a-z]+(?=[א-ת])/gi, m => m.replace(/[a-z]/gi, c => LAT[c.toLowerCase()] || '')).replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד').replace(/(רייסינג|ראסינג)(?! סנטנדר)/g, 'רסינג סנטנדר')
@@ -226,7 +229,17 @@ function homeFirst(t, o) {
   const { home: h, away: a, hs, as } = o || {};
   if (!h || !a || hs === null || hs === undefined || as === null || as === undefined) return t;
   const esc = x => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return String(t || '').replace(new RegExp(`${esc(a)}\\s*(\\d+)\\s*[–-]\\s*(\\d+)\\s*${esc(h)}`, 'g'), (m, x, y) => `${h} ${y} – ${x} ${a}`);
+  t = String(t || '').replace(new RegExp(`${esc(a)}\\s*(\\d+)\\s*[–-]\\s*(\\d+)\\s*${esc(h)}`, 'g'), (m, x, y) => `${h} ${y} – ${x} ${a}`);
+  // A line that is only a score line is rebuilt with the full names, home team first.
+  return t.split('\n').map(line => {
+    const m = line.match(/^((?:\p{Extended_Pictographic}|\uFE0F)*\s*)([^\d\n]{2,30}?)\s(\d+)\s*[–-]\s*(\d+)\s([^\d\n]{2,30})$/u);
+    if (!m || line.includes('*')) return line;
+    const st = sim(m[2], h) + sim(m[5], a), cr = sim(m[2], a) + sim(m[5], h);
+    if (Math.max(st, cr) < 0.8) return line;
+    const x = +m[3], y = +m[4], sameOrder = st >= cr;
+    if ((sameOrder && x === +hs && y === +as) || (!sameOrder && x === +as && y === +hs)) return `${m[1]}${h} ${hs} – ${as} ${a}`;
+    return line;
+  }).join('\n');
 }
 // Similarity of two Hebrew names (0..1), to match the model's teams to the header the reader saw.
 function sim(a, b) {
@@ -258,7 +271,7 @@ function alignHeader(out, list) {
 function fixPost(p) {
   let t = String(p || '').replace(/📅/g, '🗓️').replace(/【[^】]*】/g, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
   if (!t) return t;
-  t = fixHe(t).replace(/(^|[\s(🕒⏱️])(\d{1,3}(?:\+\d{1,2})?)['′](?![א-ת])/gm, (m, a, n) => `${a}בדקה ${n}`);
+  t = fixHe(t).replace(/,?\s*(אחרי|לאחר) בישול של\s*(?=[.!,\n]|$)/g, '').replace(/(^|[\s(🕒⏱️])(\d{1,3}(?:\+\d{1,2})?)['′](?![א-ת])/gm, (m, a, n) => `${a}בדקה ${n}`);
   t = t.replace(/\*([^*\n]+?)\s*🤔\s*\*/g, '*$1* 🤔');
   t = t.replace(/📲[^\n]*\n(?=\s*https:\/\/whatsapp\.com\/channel)/, '📲 להצטרפות לערוץ 👇\n');
   if (!t.includes(LINK)) t = t.replace(/\n*📲[^\n]*\n?\s*$/, '') + `\n\n📲 להצטרפות לערוץ 👇\n${LINK}`;
@@ -345,7 +358,8 @@ async function make({ text, images, webOn }) {
   if (!r.ok) return { err: r.err || 'ai' };
   const out = parse(r.text);
   if (!out) return { err: 'parse' };
-  for (const k of ['home', 'away']) if (out[k]) out[k] = fixHe(out[k]);
+  for (const k of ['home', 'away']) if (out[k]) out[k] = fullClub(out[k]);
+  if (Array.isArray(out.rows)) out.rows.forEach(r => { if (r) { r.home = fullClub(r.home); r.away = fullClub(r.away) } });
   if (alignHeader(out, list) && out.post) {
     const facts = { competition_text: list.map(m => (m.lines || []).slice(0, 4).join(' ')).join(' '), home: out.home, away: out.away, home_goals: out.hs, away_goals: out.as, home_scorers: out.scorers?.home || [], away_scorers: out.scorers?.away || [], newest_goal: out.kind === 'goal' ? out.goal : null };
     const fx = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: `The draft post below has the wrong teams or score. Rewrite it so it matches these facts EXACTLY (home team first in the score line, goals in time order). If competition_text shows a competition other than La Liga (גביע המלך, ליגת האלופות...), name it. Keep its style. Also write a short card title and three headline ideas without numbers. Return ONLY JSON: {"post": "...", "title": "...", "titles": ["", "", ""]}\nFacts: ${JSON.stringify(facts)}\n\nDraft:\n${out.post}` }], { maxTokens: 2000, json: true });
@@ -361,7 +375,6 @@ async function make({ text, images, webOn }) {
   if ((out.photo === null || out.photo === undefined) && ph) out.photo = idx(ph);
   if (!Array.isArray(out.titles)) out.titles = [];
   out.titles = out.titles.map(fixHe).filter(x => x && !/\d/.test(x));
-  if (Array.isArray(out.rows)) out.rows.forEach(r => { if (r) { r.home = fixHe(r.home); r.away = fixHe(r.away) } });
   if (out.title) out.title = fixHe(out.title);
   if (out.news) { if (out.news.title) out.news.title = fixHe(out.news.title); if (out.news.sub) out.news.sub = fixHe(out.news.sub) }
   if (!Array.isArray(out.doubts)) out.doubts = [];
