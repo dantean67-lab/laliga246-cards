@@ -57,7 +57,7 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
   const r = await post429(p.url, {
     method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     body: JSON.stringify({ model: p.model, temperature: vision ? 0 : 0.3, max_tokens: maxTokens, ...extra, messages }),
-  }, vision ? 20 : 8);
+  }, vision ? 30 : 8);
   const text = await r.text();
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   if (!r.ok) console.error('llm', p.name, p.model, r.status, text.slice(0, 300));
@@ -152,16 +152,17 @@ const READ = `You are an exact OCR reader for football screenshots (mostly the H
 For EACH attached image, in the given order, return one entry. Return ONLY JSON:
 {"images":[{"i":0,
  "kind":"screenshot" or "photo",
- "screen":"short English description of what the screen shows, e.g. live match page with a goal notification / starting lineup on a pitch / list of missing players / match over / fixtures list / results list / league table / news article / social media post / photo of a player celebrating",
+ "screen":"up to 8 English words, e.g. live match page / starting lineup on a pitch / list of missing players / match over / fixtures list / results list / league table / news article / social media post / photo of a player celebrating",
  "header":{"right_team":"","right_score":"","left_team":"","left_score":"","status":"minute like 23' or 90+2', or a word like סיום, or a kick-off time"},
  "events":[{"minute":"23","player":"","second_line":"the smaller grey name under it, or empty","column":"right" or "left","icon":"goal" | "penalty" | "own goal" | "red card" | "yellow card" | "sub" | "other"}],
- "lines":["every line of text, top to bottom, copied exactly as written; when several items sit on the same visual row, join them with ' | ' in visual order from RIGHT to LEFT"],
+ "lines":["every OTHER line of text, top to bottom, copied exactly as written; when several items sit on the same visual row, join them with ' | ' in visual order from RIGHT to LEFT"],
  "pitch":[["number name","number name"]]}]}
 Rules:
 - "photo" = a real camera photo with no app interface. For a photo give "lines": [] and describe it in "screen".
 - "header" only for a match page that shows two teams with a score or a time at the top; otherwise leave its fields empty. right_team is the team whose crest and name are in the RIGHT half of the screen (the side of the share and bell icons); left_team is in the LEFT half (the side of the back arrow). right_score is the big number on the right side of the dash, left_score the one on the left side.
 - "events" only for a list of match events (goals, cards): one entry per row, "column" = the half of the screen where the player's name is. Otherwise "events": [].
 - "pitch" only when players are drawn on a football pitch in a formation: one array per row, from the GOALKEEPER row to the ATTACK row, each row listed from LEFT to RIGHT as seen. Mark the captain by adding " (C)" to that player. Otherwise "pitch": [].
+- Keep it short (the free reader has a small budget): "lines" never repeats what is already in "header", "events" or "pitch", and skips the phone status bar, the app's tabs and menus (משחק, באזז, המלצות, פרטים, הרכבים, סטטיסטיקה, טבלה, ראש בראש, חיסורים, מרכזיים, הצג הכל) and the bottom navigation.
 - Copy, never translate. Do not guess: write ? for unreadable characters. Never add text that is not in the image.`;
 
 const GLOSSARY = `How to read 365Scores screens (Hebrew app):
@@ -199,7 +200,7 @@ How to choose "kind":
 Write every name in Hebrew letters only: no Arabic and no Latin letters (Pol Fernández = פול פרננדס, Sergi Casals = סרג'י קסאלס).
 "hs" and "as" come ONLY from the match header: hs = right_score (home), as = left_score (away). Ignore other numbers (event scores, dates, stats). In "events", column "right" = the home team, "left" = the away team: use it to put each scorer in the right team.
 Clubs you do not know (lower divisions, foreign clubs) keep their name exactly as read: never turn them into a La Liga club that shares a word (ראוס דפורטיבו / Reus Deportiu is Reus, NOT דפורטיבו לה קורוניה).
-If the screen shows a competition other than La Liga (גביע המלך, ליגת האלופות, הליגה האירופית, ליגת הקונפרנס), name it in the post. When the post says how many players are missing, count the names you listed. Use only facts that appear in the input; leave unknown fields empty. The "post" follows the channel style and the example posts exactly.
+If the screen shows a competition other than La Liga (גביע המלך, ליגת האלופות, הליגה האירופית, ליגת הקונפרנס), name it in the post. When the post says how many players are missing, count the names you listed. Use only facts that appear in the input; leave unknown fields empty. The "post" follows the channel style and the example posts exactly; goals are listed in time order.
 OCR repair: the screenshot text was read by OCR and Hebrew letters are often misread (ל/ו/ן, ה/ח/ת, ר/ד, ס/ם, י/ו). ALWAYS repair names: for each player, think who wears that shirt number at that club this season; if the OCR letters look like a garbled version of his name, write his standard Hebrew name. Examples: Barcelona 10 "לקיני איאקאל" = למין ימאל; Barcelona 8 "פדרו" = פדרי; Real Madrid 1 "קורואבה" = קורטואה; Real Madrid 22 "וודריגו" = רודיגר; Real Madrid 8 "וולארדה" = ואלוורדה; Real Madrid 6 "קמביווארה" = קמאבינגה; "מלגאה" = מאלגה. Repair a name ONLY into a player of THAT club who wears THAT shirt number; never into a coach, a player of another club or a famous name that merely looks similar (Barcelona 12 "צ'אבי אספס" must NOT become צ'אבי אלונסו, who is a coach and not a Barcelona player). Event lists (goals, cards) show no shirt numbers: there, repair a name when the letters are a near-miss of a well-known player of THAT club (Atlético "דידי הנקו" = דויד האנצקו and "בנואנן דייויד" = ג'ונתן דייוויד, because ו/י and ג'/ב are easily confused). If you do not know who wears that number now (new or young players), keep the name exactly as read and add a doubt like "לבדוק את האיות של צ'אבי אספס". Fix obvious typos in ordinary words too. Do not list names you repaired confidently. Every "doubts" item is a short, clear Hebrew sentence.
 "titles", "title" and "news.title" are short card headlines built ONLY from the facts (never invent VAR decisions, records or drama). They never contain a score or goal numbers: the card already shows the score big.`
 
@@ -213,8 +214,10 @@ const CLUBS = ['ברצלונה','ריאל מדריד','אתלטיקו מדריד
 const FEM = { 'ניצח': 'ניצחה', 'מנצח': 'מנצחת', 'הפסיד': 'הפסידה', 'מפסיד': 'מפסידה', 'חוזר': 'חוזרת', 'ממשיך': 'ממשיכה', 'נשאר': 'נשארת', 'מוביל': 'מובילה', 'סוגר': 'סוגרת', 'עלה': 'עלתה', 'ירד': 'ירדה', 'השווה': 'השוותה' };
 const CLUB_RE = new RegExp(`(${CLUBS.map(c => c.replace(/[.*+?^${}()|[\]\\']/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')}) (${Object.keys(FEM).join('|')})(?=[\\s.,!?:*]|$)`, 'g');
 const AR = { 'ا': 'א', 'أ': 'א', 'إ': 'א', 'آ': 'א', 'ب': 'ב', 'ت': 'ת', 'ث': 'ת', 'ج': 'ג', 'ح': 'ח', 'خ': 'ח', 'د': 'ד', 'ذ': 'ד', 'ر': 'ר', 'ز': 'ז', 'س': 'ס', 'ش': 'ש', 'ص': 'צ', 'ض': 'ד', 'ط': 'ט', 'ظ': 'ז', 'ع': 'ע', 'غ': 'ג', 'ف': 'פ', 'ق': 'ק', 'ك': 'כ', 'ل': 'ל', 'م': 'מ', 'ن': 'נ', 'ه': 'ה', 'ة': 'ה', 'و': 'ו', 'ي': 'י', 'ى': 'י', 'ء': '' };
+const LAT = { a: 'א', b: 'ב', c: 'ק', d: 'ד', e: 'ה', f: 'פ', g: 'ג', h: 'ה', i: 'י', j: 'ח', k: 'ק', l: 'ל', m: 'מ', n: 'נ', o: 'ו', p: 'פ', q: 'ק', r: 'ר', s: 'ס', t: 'ט', u: 'ו', v: 'ו', w: 'ו', x: 'קס', y: 'י', z: 'ז' };
 function fixHe(t) {
-  return String(t || '').replace(/[\u0600-\u06FF]/g, c => AR[c] ?? '').replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד').replace(/(רייסינג|ראסינג)(?! סנטנדר)/g, 'רסינג סנטנדר')
+  return String(t || '').replace(/[\u0600-\u06FF]/g, c => AR[c] ?? '')
+    .replace(/[א-ת][a-z]+|[a-z]+(?=[א-ת])/gi, m => m.replace(/[a-z]/gi, c => LAT[c.toLowerCase()] || '')).replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד').replace(/(רייסינג|ראסינג)(?! סנטנדר)/g, 'רסינג סנטנדר')
     .replace(CLUB_RE, (m, club, verb) => `${club} ${FEM[verb]}`)
     .replace(/(ניצחה|מנצחת|ניצח|מנצח|ניצחון)(\s+)(\d+)\s*[–-]\s*(\d+)/g, (m, w, sp, a, b) => Number(a) < Number(b) ? `${w}${sp}${b}–${a}` : m);
 }
@@ -284,7 +287,7 @@ function parse(text) {
 async function readImages(images) {
   const content = [{ type: 'text', text: READ }];
   images.forEach(url => content.push({ type: 'image_url', image_url: { url } }));
-  const r = await llm([{ role: 'user', content }], { maxTokens: 3500, vision: true });
+  const r = await llm([{ role: 'user', content }], { maxTokens: 2500, vision: true });
   if (!r.ok) return { err: r.err || 'ai' };
   const d = parse(r.text);
   const seenKeys = new Set();
@@ -328,9 +331,9 @@ async function make({ text, images, webOn }) {
   for (const k of ['home', 'away']) if (out[k]) out[k] = fixHe(out[k]);
   if (alignHeader(out, list) && out.post) {
     const facts = { competition_text: list.map(m => (m.lines || []).slice(0, 4).join(' ')).join(' '), home: out.home, away: out.away, home_goals: out.hs, away_goals: out.as, home_scorers: out.scorers?.home || [], away_scorers: out.scorers?.away || [], newest_goal: out.kind === 'goal' ? out.goal : null };
-    const fx = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: `The draft post below has the wrong teams or score. Rewrite it so it matches these facts EXACTLY (home team first in the score line). Keep its style. Return ONLY JSON: {"post": "..."}\nFacts: ${JSON.stringify(facts)}\n\nDraft:\n${out.post}` }], { maxTokens: 2000, json: true });
+    const fx = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: `The draft post below has the wrong teams or score. Rewrite it so it matches these facts EXACTLY (home team first in the score line, goals in time order). If competition_text shows a competition other than La Liga (גביע המלך, ליגת האלופות...), name it. Keep its style. Also write a short card title and three headline ideas without numbers. Return ONLY JSON: {"post": "...", "title": "...", "titles": ["", "", ""]}\nFacts: ${JSON.stringify(facts)}\n\nDraft:\n${out.post}` }], { maxTokens: 2000, json: true });
     const d = fx.ok ? parse(fx.text) : null;
-    if (d?.post) out.post = d.post;
+    if (d?.post) { out.post = d.post; out.title = typeof d.title === 'string' ? d.title : ''; out.titles = Array.isArray(d.titles) ? d.titles : [] }
     out.doubts = [...(Array.isArray(out.doubts) ? out.doubts : []), 'תיקנתי את הקבוצות או התוצאה לפי הכותרת בצילום. בדקו שזה נכון.'];
   }
   out.post = homeFirst(fixPost(out.post || ''), out);

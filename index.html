@@ -549,7 +549,7 @@ const F = (w, s) => `${w} ${s}px Rubik`;
 function fit(t, w, s, maxW, min = 20, label) {
   x.font = F(w, s); const s0 = s;
   while (s > min && x.measureText(t).width > maxW) { s -= 2; x.font = F(w, s) }
-  if (label && t && (s < s0 * .72 || x.measureText(t).width > maxW + 2)) WARN.add(`${label} ארוך מדי ויוצא קטן. כדאי לקצר.`);
+  if (label && t && (s < s0 * .72 || x.measureText(t).width > maxW + 2)) WARN.add(/^הטקסט/.test(label) ? `${label} ארוך מדי ויוצא קטן. כדאי לקצר.` : `${label} ארוכה מדי ויוצאת קטנה. כדאי לקצר.`);
   return s;
 }
 function text(t, px, py, align, color, dir = 'rtl') { x.direction = dir; x.textAlign = align; x.textBaseline = 'alphabetic'; x.fillStyle = color; x.fillText(t, px, py) }
@@ -862,6 +862,11 @@ function checks() {
     const cap = String(T.captain || '').trim();
     if (cap && !T.players.some(p => String(p.n || '').trim() === cap)) out.push(`מספר הקפטן של ${nm} לא נמצא בהרכב.`);
   });
+  if (S.mode === 'results' && !String(S.results.title || '').trim()) out.push('חסרה כותרת לכרטיס (למשל: סיכום השבת).');
+  if (S.mode === 'results' || S.mode === 'fixtures') {
+    const key = r => [r.home, r.away].map(t => (t.t || '') + ':' + (t.name || '')).join('|'), seen = {};
+    S[S.mode].rows.forEach((r, i) => { const k = key(r); if (k in seen) out.push(`משחק ${i + 1} זהה למשחק ${seen[k] + 1}. בוחרים בו את הקבוצות הנכונות.`); else seen[k] = i });
+  }
   if (S.mode === 'fixtures') S.fixtures.rows.forEach((r, i) => {
     const t = (r.time || '').trim();
     if (!t) out.push(`חסרה שעה במשחק ${i + 1}.`);
@@ -1363,6 +1368,18 @@ async function ai(task, payload) {
     return d.result || {};
   } finally { aiBusy(false) }
 }
+// The free AI has a small per-minute budget: when it is busy, wait half a minute and try once more by itself.
+async function aiRetry(task, payload) {
+  try { return await ai(task, payload) }
+  catch (e) {
+    if (!e || e.message !== 'busy') throw e;
+    aiBusy(true);
+    try { for (let s = 30; s > 0; s--) { aistat(`יש תור קצר ל־AI החינמי. מנסה שוב לבד בעוד ${s} שניות…`); await new Promise(r => setTimeout(r, 1000)) } }
+    finally { aiBusy(false) }
+    aistat('מנסה שוב…');
+    return await ai(task, payload);
+  }
+}
 function aiErr(e) {
   const m = e && e.message;
   if (m === 'nocode' || m === 'code') return;
@@ -1501,9 +1518,9 @@ function showTitles(list) {
 }
 async function runMake(text, files, webOn) {
   const imgs = files.length ? await Promise.all(files.map(f => shrink(f))) : [];
-  aistat(files.length ? 'קורא את הצילומים ובונה את הכרטיס… (כ־10 שניות)' : webOn ? 'מחפש פרטים באינטרנט וכותב… (עד חצי דקה)' : 'כותב כרטיס ופוסט…');
+  aistat(files.length ? 'קורא את הצילומים ובונה את הכרטיס… (10–40 שניות)' : webOn ? 'מחפש פרטים באינטרנט וכותב… (עד חצי דקה)' : 'כותב כרטיס ופוסט…');
   $('#titlechips').hidden = true;
-  const R = await ai('make', {text, images: imgs, web: webOn});
+  const R = await aiRetry('make', {text, images: imgs, web: webOn});
   postDirty = false; aiPost = '';
   let msg = applyShot(R);
   const ph = Number.isInteger(R.photo) && files[R.photo] && S.mode === 'photo' ? files[R.photo] : null;
@@ -1528,7 +1545,7 @@ $('#whatsnew').addEventListener('click', async () => {
   const box = $('#newslist');
   aistat('מחפש באינטרנט את החדשות של היממה האחרונה… (עד חצי דקה)');
   try {
-    const R = await ai('whatsnew', {});
+    const R = await aiRetry('whatsnew', {});
     const items = R.items || [];
     box.innerHTML = items.map((x, i) => `<div class="nitem"><b>${esc(tx(x.headline_he))}</b><div class="row"><span class="tag${x.official === false ? ' rep' : ''}">${x.official === false ? 'לפי הדיווחים' : 'רשמי'}</span><small>${esc([x.source, x.date].filter(Boolean).join(' · '))}</small>${/^https?:\/\//.test(x.url || '') ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">למקור</a>` : ''}</div><div class="row"><button type="button" class="btn solid" data-n="${i}">✨ הכנת כרטיס ופוסט</button></div></div>`).join('') || '<p class="hint">לא נמצאו חדשות.</p>';
     box.hidden = false;
@@ -1541,7 +1558,7 @@ $('#whatsnew').addEventListener('click', async () => {
 });
 async function editPost(note) {
   const draft = $('#posttext').value.trim(); if (!draft) return;
-  const R = await ai('post', {text: `טיוטה:\n${draft}${note ? `\n\nהבקשה של המנהל: ${note}` : ''}`});
+  const R = await aiRetry('post', {text: `טיוטה:\n${draft}${note ? `\n\nהבקשה של המנהל: ${note}` : ''}`});
   if (R.post) { setPost(R.post); toast('הפוסט עודכן. בודקים לפני שמפרסמים') }
 }
 $('#aipostgo').addEventListener('click', () => editPost($('#ainote').value.trim()).catch(aiErr));
