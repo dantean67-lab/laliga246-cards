@@ -87,10 +87,11 @@ const STYLE = `You write for "לה ליגה 24/6", a Hebrew WhatsApp channel abo
 Hebrew style rules (follow every one):
 - Simple, short, lively Hebrew. Neutral tone, never a fan of any club.
 - Club names in full and spelled exactly so: ברצלונה, ריאל מדריד, אתלטיקו מדריד, אתלטיק בילבאו, ריאל סוסיאדד, ריאל בטיס, סביליה, ולנסיה, ויאריאל, סלטה ויגו, אספניול, חירונה, אוסאסונה, מיורקה, ראיו וייקאנו, אלאבס, חטאפה, לבאנטה, אלצ'ה, ריאל אוביידו, מאלגה, ריאל סרגוסה, לגאנס, אלמריה, גרנדה, קאדיס, לאס פלמאס, ריאל ויאדוליד, ספורטינג חיחון, דפורטיבו לה קורוניה, רסינג סנטנדר.
-- Agreed player spellings: למין ימאל, רפיניה, לבנדובסקי, פדרי, גאבי, פרנקי דה יונג, פאו קובארסי, פרמין לופס, פראן טורס, דני אולמו, ז'ול קונדה, אלחנדרו באלדה, ז'ואאו קנסלו, מרקוס רשפורד, חואן גרסיה, פליק, קיליאן אמבפה, ויניסיוס, ג'וד בלינגהאם, פדה ואלוורדה, ארדה גולר, רודריגו, אנטוניו רודיגר, טיבו קורטואה, ז'וליאן אלברס, גריזמן, סימאונה, גרימלדו, קאנג־אין לי, הנצ'קו, קוקורייה, מארק רוקה, קרלוס אספי.
+- Agreed player spellings: למין ימאל, רפיניה, לבנדובסקי, פדרי, גאבי, פרנקי דה יונג, פאו קובארסי, פרמין לופס, פראן טורס, דני אולמו, ז'ול קונדה, אלחנדרו באלדה, ז'ואאו קנסלו, מרקוס רשפורד, חואן גרסיה, פליק, קיליאן אמבפה, ויניסיוס, ג'וד בלינגהאם, פדה ואלוורדה, ארדה גולר, רודריגו, אנטוניו רודיגר, טיבו קורטואה, ז'וליאן אלברס, גריזמן, סימאונה, גרימלדו, קאנג־אין לי, דויד האנצקו, מרקוס יורנטה, קוטי רומרו, קוקורייה, מארק רוקה, קרלוס אספי.
 - Natural Israeli sports Hebrew. For missing players say "בחוץ", "לא ישחקו", "נעדרים" (never "תיפטר"). For a goal: "כובש", "מבקיע", "בישול של".
 - Minutes in words: "בדקה 15", never 15'. Two goals = "צמד" (never x2), three = "שלושער".
-- Scores: "ברצלונה 2 – 1 ריאל מדריד" (team, its goals, en dash, other goals, other team). Never 2:1.
+- Scores: "ברצלונה 2 – 1 ריאל מדריד" (team, its goals, en dash, other goals, other team). Never 2:1. Never put a bare score like 2–0 inside a sentence or a headline: a score appears only as that full score line. Say a win in words: *ניצחון לאתלטיקו מדריד בוויגו*.
+- A club is feminine in Hebrew: ברצלונה ניצחה, אתלטיקו מדריד מנצחת, ריאל מדריד הפסידה, סביליה חוזרת (never ניצח / מנצח / הפסיד for a club).
 - Never use the 📅 emoji. Use ⏰ or 🗓️ for times. Times are Israel time.
 - Quotes are paraphrased without quote marks.
 - "ה־VAR" with a maqaf and no space.
@@ -160,7 +161,7 @@ const GLOSSARY = `How to read 365Scores screens (Hebrew app):
 - "חיסורים" / "לא ישחקו" = players who will NOT play in the upcoming match (injured or suspended). This is never a lineup.
 - "הרכבים" with players on a pitch = the starting eleven. "הרכב משוער" = a PREDICTED lineup, not the official one: say so in the post ("ההרכב המשוער") and in "doubts". "ספסל" = bench.
 - A minute in the header (23', 45+2') = live match. "סיום" / "הסתיים" / "FT" = the match is over. A clock time (22:00) or a countdown (8:25:02) = not started yet.
-- Goal events show a ball icon with a minute and the scorer; the newest goal has the highest minute. "פנדל" = penalty, "שער עצמי" = own goal, "בישול" = assist.
+- Goal events show a ball icon with a minute and the scorer; the newest goal has the highest minute. The smaller grey name right under a scorer is the player who gave the assist: use it in the post ("אחרי בישול של ..."). "פנדל" = penalty, "שער עצמי" = own goal, "בישול" = assist.
 - "הופעות", "שערים", "בישולים" are season stats. "הסטט' נלקחו מהלה ליגה" is only a footnote about where stats come from: ignore it.`;
 
 const SCHEMA = `Return ONLY a JSON object of this shape:
@@ -185,17 +186,27 @@ How to choose "kind":
 - "results": several finished matches. "fixtures": several upcoming matches with times.
 - "news": everything else (missing players, transfers, quotes, awards, stats, previews). Fill "news".
 Write every name in Hebrew letters only (no Arabic). Use only facts that appear in the input; leave unknown fields empty. The "post" follows the channel style and the example posts exactly.
-OCR repair: the screenshot text was read by OCR and Hebrew letters are often misread (ל/ו/ן, ה/ח/ת, ר/ד, ס/ם, י/ו). ALWAYS repair names: for each player, think who wears that shirt number at that club this season; if the OCR letters look like a garbled version of his name, write his standard Hebrew name. Examples: Barcelona 10 "לקיני איאקאל" = למין ימאל; Barcelona 8 "פדרו" = פדרי; Real Madrid 1 "קורואבה" = קורטואה; Real Madrid 22 "וודריגו" = רודיגר; Real Madrid 8 "וולארדה" = ואלוורדה; Real Madrid 6 "קמביווארה" = קמאבינגה; "מלגאה" = מאלגה. Repair a name ONLY into a player of THAT club who wears THAT shirt number; never into a coach, a player of another club or a famous name that merely looks similar (Barcelona 12 "צ'אבי אספס" must NOT become צ'אבי אלונסו, who is a coach and not a Barcelona player). If you do not know who wears that number now (new or young players), keep the name exactly as read and add a doubt like "לבדוק את האיות של צ'אבי אספס". Fix obvious typos in ordinary words too. Do not list names you repaired confidently. Every "doubts" item is a short, clear Hebrew sentence.
-"titles" are short card headlines built ONLY from the facts (never invent VAR decisions, records or drama).`
+OCR repair: the screenshot text was read by OCR and Hebrew letters are often misread (ל/ו/ן, ה/ח/ת, ר/ד, ס/ם, י/ו). ALWAYS repair names: for each player, think who wears that shirt number at that club this season; if the OCR letters look like a garbled version of his name, write his standard Hebrew name. Examples: Barcelona 10 "לקיני איאקאל" = למין ימאל; Barcelona 8 "פדרו" = פדרי; Real Madrid 1 "קורואבה" = קורטואה; Real Madrid 22 "וודריגו" = רודיגר; Real Madrid 8 "וולארדה" = ואלוורדה; Real Madrid 6 "קמביווארה" = קמאבינגה; "מלגאה" = מאלגה. Repair a name ONLY into a player of THAT club who wears THAT shirt number; never into a coach, a player of another club or a famous name that merely looks similar (Barcelona 12 "צ'אבי אספס" must NOT become צ'אבי אלונסו, who is a coach and not a Barcelona player). Event lists (goals, cards) show no shirt numbers: there, repair a name when the letters are a near-miss of a well-known player of THAT club (Atlético "דידי הנקו" = דויד האנצקו, because ו and י are easily confused). If you do not know who wears that number now (new or young players), keep the name exactly as read and add a doubt like "לבדוק את האיות של צ'אבי אספס". Fix obvious typos in ordinary words too. Do not list names you repaired confidently. Every "doubts" item is a short, clear Hebrew sentence.
+"titles", "title" and "news.title" are short card headlines built ONLY from the facts (never invent VAR decisions, records or drama). They never contain a score or goal numbers: the card already shows the score big.`
 
 const TASKS = {
   shot: 'The admin sent screenshots. Below is the exact text the reader copied from them.',
   make: 'The admin wants a card and a post. Below is what the admin wrote and, if any, the exact text copied from attached screenshots.',
 };
 
+// Deterministic fixes the model sometimes misses: clubs are feminine, and a winner's score comes first.
+const CLUBS = ['ברצלונה','ריאל מדריד','אתלטיקו מדריד','אתלטיקו','אתלטיק בילבאו','ריאל סוסיאדד','ריאל בטיס','סביליה','ולנסיה','ויאריאל','סלטה ויגו','סלטה','אספניול','חירונה','אוסאסונה','מיורקה','ראיו וייקאנו','ראיו','אלאבס','חטאפה','לבאנטה','אלצ\'ה','ריאל אוביידו','מאלגה','ריאל סרגוסה','דפורטיבו לה קורוניה','דפורטיבו','רסינג סנטנדר','ריאל','בארסה'];
+const FEM = { 'ניצח': 'ניצחה', 'מנצח': 'מנצחת', 'הפסיד': 'הפסידה', 'מפסיד': 'מפסידה', 'חוזר': 'חוזרת', 'ממשיך': 'ממשיכה', 'נשאר': 'נשארת', 'מוביל': 'מובילה', 'סוגר': 'סוגרת', 'עלה': 'עלתה', 'ירד': 'ירדה', 'השווה': 'השוותה' };
+const CLUB_RE = new RegExp(`(${CLUBS.map(c => c.replace(/[.*+?^${}()|[\]\\']/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')}) (${Object.keys(FEM).join('|')})(?=[\\s.,!?:*]|$)`, 'g');
+function fixHe(t) {
+  return String(t || '')
+    .replace(CLUB_RE, (m, club, verb) => `${club} ${FEM[verb]}`)
+    .replace(/(ניצחה|מנצחת|ניצח|מנצח|ניצחון)(\s+)(\d+)\s*[–-]\s*(\d+)/g, (m, w, sp, a, b) => Number(a) < Number(b) ? `${w}${sp}${b}–${a}` : m);
+}
 function fixPost(p) {
   let t = String(p || '').replace(/📅/g, '🗓️').replace(/【[^】]*】/g, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
   if (!t) return t;
+  t = fixHe(t);
   t = t.replace(/\*([^*\n]+?)\s*🤔\s*\*/g, '*$1* 🤔');
   t = t.replace(/📲[^\n]*\n(?=\s*https:\/\/whatsapp\.com\/channel)/, '📲 להצטרפות לערוץ 👇\n');
   if (!t.includes(LINK)) t = t.replace(/\n*📲[^\n]*\n?\s*$/, '') + `\n\n📲 להצטרפות לערוץ 👇\n${LINK}`;
@@ -252,8 +263,9 @@ async function make({ text, images, webOn }) {
     if (shots.length && chars < 12 && !text.trim()) return { err: 'unreadable' };
   }
   let found = '';
-  if (webOn && text.trim()) {
-    const w = await web(`Today is ${today()}. A Hebrew La Liga news channel admin wrote this (it is current and correct):\n"""${text}"""\nSearch the web for reliable, recent details that complete this item (exact score, minute, players, official status, a relevant record or stat). Prefer club sites, laliga.com, Marca, AS, Mundo Deportivo, Sport, ESPN, The Athletic. Ignore anything older than 3 days unless it is background (a record, a stat).\nReturn ONLY JSON: {"facts": [{"fact": "one fact in English", "date": "YYYY-MM-DD or empty", "source": "site domain", "official": true}], "conflicts": ["any place where the sources disagree with the admin's text"]}`, 2000, SEARCH_MODEL, true, { ms: 20000, effort: 'low' });
+  const ask = text.trim() || (seen ? `Text copied from a 365Scores screenshot the admin sent:\n${seen.slice(0, 1500)}` : '');
+  if (webOn && ask) {
+    const w = await web(`Today is ${today()}. A Hebrew La Liga news channel admin sent this (it is current and correct):\n"""${ask}"""\nSearch the web for reliable, recent details that complete this item (exact score, minute, players, official status, a relevant record or stat). Prefer club sites, laliga.com, Marca, AS, Mundo Deportivo, Sport, ESPN, The Athletic. Ignore anything older than 3 days unless it is background (a record, a stat).\nReturn ONLY JSON: {"facts": [{"fact": "one fact in English", "date": "YYYY-MM-DD or empty", "source": "site domain", "official": true}], "conflicts": ["any place where the sources disagree with the admin's text"]}`, 2000, SEARCH_MODEL, true, { ms: images.length ? 15000 : 20000, effort: 'low' });
     const d = w.ok ? parse(w.text) : null;
     if (d && Array.isArray(d.facts) && d.facts.length) found = d.facts.map(f => `- ${f.fact}${f.date ? ` (${f.date})` : ''}${f.source ? ` [${f.source}${f.official === false ? ', reports' : ''}]` : ''}`).join('\n') + (d.conflicts?.length ? `\nConflicts to mention in "doubts": ${d.conflicts.join('; ')}` : '');
   }
@@ -268,6 +280,9 @@ async function make({ text, images, webOn }) {
   const ph = list.find(m => m.kind === 'photo');
   if ((out.photo === null || out.photo === undefined) && ph) out.photo = Number.isInteger(ph.i) ? ph.i : list.indexOf(ph);
   if (!Array.isArray(out.titles)) out.titles = [];
+  out.titles = out.titles.map(fixHe);
+  if (out.title) out.title = fixHe(out.title);
+  if (out.news) { if (out.news.title) out.news.title = fixHe(out.news.title); if (out.news.sub) out.news.sub = fixHe(out.news.sub) }
   if (!Array.isArray(out.doubts)) out.doubts = [];
   if (found) out.web = true;
   return { out };
