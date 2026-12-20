@@ -123,7 +123,7 @@ ${LINK}
 ---
 🩹 *החסרים של ברצלונה מול סרגוסה*
 
-ברצלונה פותחת הערב את הדרך בגביע המלך מול ריאל סרגוסה, ומגיעה בלי שישה שחקנים:
+ברצלונה פותחת הערב את הדרך בגביע המלך מול ריאל סרגוסה, ומגיעה עם כמה חסרים:
 
 ❌ למין ימאל
 ❌ פדרי
@@ -154,11 +154,13 @@ For EACH attached image, in the given order, return one entry. Return ONLY JSON:
  "kind":"screenshot" or "photo",
  "screen":"short English description of what the screen shows, e.g. live match page with a goal notification / starting lineup on a pitch / list of missing players / match over / fixtures list / results list / league table / news article / social media post / photo of a player celebrating",
  "header":{"right_team":"","right_score":"","left_team":"","left_score":"","status":"minute like 23' or 90+2', or a word like סיום, or a kick-off time"},
+ "events":[{"minute":"23","player":"","second_line":"the smaller grey name under it, or empty","column":"right" or "left","icon":"goal" | "penalty" | "own goal" | "red card" | "yellow card" | "sub" | "other"}],
  "lines":["every line of text, top to bottom, copied exactly as written; when several items sit on the same visual row, join them with ' | ' in visual order from RIGHT to LEFT"],
  "pitch":[["number name","number name"]]}]}
 Rules:
 - "photo" = a real camera photo with no app interface. For a photo give "lines": [] and describe it in "screen".
-- "header" only for a match page that shows two teams with a score or a time at the top; otherwise leave its fields empty.
+- "header" only for a match page that shows two teams with a score or a time at the top; otherwise leave its fields empty. right_team is the team whose crest and name are in the RIGHT half of the screen (the side of the share and bell icons); left_team is in the LEFT half (the side of the back arrow). right_score is the big number on the right side of the dash, left_score the one on the left side.
+- "events" only for a list of match events (goals, cards): one entry per row, "column" = the half of the screen where the player's name is. Otherwise "events": [].
 - "pitch" only when players are drawn on a football pitch in a formation: one array per row, from the GOALKEEPER row to the ATTACK row, each row listed from LEFT to RIGHT as seen. Mark the captain by adding " (C)" to that player. Otherwise "pitch": [].
 - Copy, never translate. Do not guess: write ? for unreadable characters. Never add text that is not in the image.`;
 
@@ -194,7 +196,10 @@ How to choose "kind":
 - "lineup": ONLY a starting eleven in a formation (from "pitch" rows). Rows go from the goalkeeper to the attack, each row left to right exactly as given. Two teams = "lineup" + "lineup2".
 - "results": several finished matches. "fixtures": several upcoming matches with times.
 - "news": everything else (missing players, transfers, quotes, awards, stats, previews). Fill "news".
-Write every name in Hebrew letters only (no Arabic). Use only facts that appear in the input; leave unknown fields empty. The "post" follows the channel style and the example posts exactly.
+Write every name in Hebrew letters only: no Arabic and no Latin letters (Pol Fernández = פול פרננדס, Sergi Casals = סרג'י קסאלס).
+"hs" and "as" come ONLY from the match header: hs = right_score (home), as = left_score (away). Ignore other numbers (event scores, dates, stats). In "events", column "right" = the home team, "left" = the away team: use it to put each scorer in the right team.
+Clubs you do not know (lower divisions, foreign clubs) keep their name exactly as read: never turn them into a La Liga club that shares a word (ראוס דפורטיבו / Reus Deportiu is Reus, NOT דפורטיבו לה קורוניה).
+If the screen shows a competition other than La Liga (גביע המלך, ליגת האלופות, הליגה האירופית, ליגת הקונפרנס), name it in the post. When the post says how many players are missing, count the names you listed. Use only facts that appear in the input; leave unknown fields empty. The "post" follows the channel style and the example posts exactly.
 OCR repair: the screenshot text was read by OCR and Hebrew letters are often misread (ל/ו/ן, ה/ח/ת, ר/ד, ס/ם, י/ו). ALWAYS repair names: for each player, think who wears that shirt number at that club this season; if the OCR letters look like a garbled version of his name, write his standard Hebrew name. Examples: Barcelona 10 "לקיני איאקאל" = למין ימאל; Barcelona 8 "פדרו" = פדרי; Real Madrid 1 "קורואבה" = קורטואה; Real Madrid 22 "וודריגו" = רודיגר; Real Madrid 8 "וולארדה" = ואלוורדה; Real Madrid 6 "קמביווארה" = קמאבינגה; "מלגאה" = מאלגה. Repair a name ONLY into a player of THAT club who wears THAT shirt number; never into a coach, a player of another club or a famous name that merely looks similar (Barcelona 12 "צ'אבי אספס" must NOT become צ'אבי אלונסו, who is a coach and not a Barcelona player). Event lists (goals, cards) show no shirt numbers: there, repair a name when the letters are a near-miss of a well-known player of THAT club (Atlético "דידי הנקו" = דויד האנצקו and "בנואנן דייויד" = ג'ונתן דייוויד, because ו/י and ג'/ב are easily confused). If you do not know who wears that number now (new or young players), keep the name exactly as read and add a doubt like "לבדוק את האיות של צ'אבי אספס". Fix obvious typos in ordinary words too. Do not list names you repaired confidently. Every "doubts" item is a short, clear Hebrew sentence.
 "titles", "title" and "news.title" are short card headlines built ONLY from the facts (never invent VAR decisions, records or drama). They never contain a score or goal numbers: the card already shows the score big.`
 
@@ -207,8 +212,9 @@ const TASKS = {
 const CLUBS = ['ברצלונה','ריאל מדריד','אתלטיקו מדריד','אתלטיקו','אתלטיק בילבאו','ריאל סוסיאדד','ריאל בטיס','סביליה','ולנסיה','ויאריאל','סלטה ויגו','סלטה','אספניול','חירונה','אוסאסונה','מיורקה','ראיו וייקאנו','ראיו','אלאבס','חטאפה','לבאנטה','אלצ\'ה','ריאל אוביידו','מאלגה','ריאל סרגוסה','דפורטיבו לה קורוניה','דפורטיבו','רסינג סנטנדר','ריאל','בארסה'];
 const FEM = { 'ניצח': 'ניצחה', 'מנצח': 'מנצחת', 'הפסיד': 'הפסידה', 'מפסיד': 'מפסידה', 'חוזר': 'חוזרת', 'ממשיך': 'ממשיכה', 'נשאר': 'נשארת', 'מוביל': 'מובילה', 'סוגר': 'סוגרת', 'עלה': 'עלתה', 'ירד': 'ירדה', 'השווה': 'השוותה' };
 const CLUB_RE = new RegExp(`(${CLUBS.map(c => c.replace(/[.*+?^${}()|[\]\\']/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')}) (${Object.keys(FEM).join('|')})(?=[\\s.,!?:*]|$)`, 'g');
+const AR = { 'ا': 'א', 'أ': 'א', 'إ': 'א', 'آ': 'א', 'ب': 'ב', 'ت': 'ת', 'ث': 'ת', 'ج': 'ג', 'ح': 'ח', 'خ': 'ח', 'د': 'ד', 'ذ': 'ד', 'ر': 'ר', 'ز': 'ז', 'س': 'ס', 'ش': 'ש', 'ص': 'צ', 'ض': 'ד', 'ط': 'ט', 'ظ': 'ז', 'ع': 'ע', 'غ': 'ג', 'ف': 'פ', 'ق': 'ק', 'ك': 'כ', 'ل': 'ל', 'م': 'מ', 'ن': 'נ', 'ه': 'ה', 'ة': 'ה', 'و': 'ו', 'ي': 'י', 'ى': 'י', 'ء': '' };
 function fixHe(t) {
-  return String(t || '').replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד').replace(/(רייסינג|ראסינג)(?! סנטנדר)/g, 'רסינג סנטנדר')
+  return String(t || '').replace(/[\u0600-\u06FF]/g, c => AR[c] ?? '').replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד').replace(/(רייסינג|ראסינג)(?! סנטנדר)/g, 'רסינג סנטנדר')
     .replace(CLUB_RE, (m, club, verb) => `${club} ${FEM[verb]}`)
     .replace(/(ניצחה|מנצחת|ניצח|מנצח|ניצחון)(\s+)(\d+)\s*[–-]\s*(\d+)/g, (m, w, sp, a, b) => Number(a) < Number(b) ? `${w}${sp}${b}–${a}` : m);
 }
@@ -218,6 +224,33 @@ function homeFirst(t, o) {
   if (!h || !a || hs === null || hs === undefined || as === null || as === undefined) return t;
   const esc = x => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return String(t || '').replace(new RegExp(`${esc(a)}\\s*(\\d+)\\s*[–-]\\s*(\\d+)\\s*${esc(h)}`, 'g'), (m, x, y) => `${h} ${y} – ${x} ${a}`);
+}
+// Similarity of two Hebrew names (0..1), to match the model's teams to the header the reader saw.
+function sim(a, b) {
+  const A = String(a || '').replace(/[^א-ת]/g, ''), B = String(b || '').replace(/[^א-ת]/g, '');
+  if (A.length < 2 || B.length < 2) return 0;
+  const bg = t => { const m = new Map(); for (let i = 0; i < t.length - 1; i++) { const k = t.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1) } return m };
+  const x = bg(A), y = bg(B); let n = 0; for (const [k, v] of x) n += Math.min(v, y.get(k) || 0);
+  return 2 * n / (A.length + B.length - 2);
+}
+function alignHeader(out, list) {
+  if (!['goal', 'final'].includes(out.kind)) return false;
+  const hs = list.map(m => m.header).filter(h => h && h.right_team && h.left_team);
+  if (hs.length !== 1) return false;
+  const h = hs[0], rs = parseInt(h.right_score, 10), ls = parseInt(h.left_score, 10);
+  let changed = false;
+  const swap = () => {
+    [out.home, out.away] = [out.away, out.home]; [out.home_en, out.away_en] = [out.away_en, out.home_en]; [out.hs, out.as] = [out.as, out.hs];
+    if (out.scorers) [out.scorers.home, out.scorers.away] = [out.scorers.away, out.scorers.home];
+    if (out.goal && out.goal.side) out.goal.side = out.goal.side === 'home' ? 'away' : 'home';
+  };
+  if (sim(out.home, h.left_team) + sim(out.away, h.right_team) > sim(out.home, h.right_team) + sim(out.away, h.left_team) + 0.2) { swap(); changed = true }
+  if (Number.isFinite(rs) && Number.isFinite(ls) && (Number(out.hs) !== rs || Number(out.as) !== ls)) {
+    out.hs = rs; out.as = ls; changed = true;
+    const sc = out.scorers || {}, nh = (sc.home || []).length, na = (sc.away || []).length;
+    if (nh !== na && nh === ls && na === rs) [sc.home, sc.away] = [sc.away, sc.home];
+  }
+  return changed;
 }
 function fixPost(p) {
   let t = String(p || '').replace(/📅/g, '🗓️').replace(/【[^】]*】/g, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -264,7 +297,9 @@ const asText = list => list.map((m, k) => {
   const head = (h.right_team || h.left_team) ? `match header: right (home) = ${h.right_team} ${h.right_score ?? ''} | left (away) = ${h.left_team} ${h.left_score ?? ''} | status: ${h.status || ''}\n` : '';
   const pitch = Array.isArray(m.pitch) && m.pitch.length ? `pitch rows (goalkeeper first, each row left to right):\n${m.pitch.map(r => (Array.isArray(r) ? r : [r]).join(' / ')).join('\n')}\n` : '';
   const lines = (Array.isArray(m.lines) ? m.lines : []).map(String).filter(Boolean).join('\n');
-  return `### image ${i} (${m.kind || 'screenshot'}): ${m.screen || ''}\n${head}${pitch}${lines ? 'text:\n' + lines : ''}`;
+  const ev = (Array.isArray(m.events) ? m.events : []).filter(e => e && e.player);
+  const evs = ev.length ? `events (column right = home team, left = away team):\n${ev.map(e => `${e.minute || ''}' | ${e.player} | ${e.second_line || ''} | ${e.column === 'left' ? 'away' : e.column === 'right' ? 'home' : '?'} | ${e.icon || ''}`).join('\n')}\n` : '';
+  return `### image ${i} (${m.kind || 'screenshot'}): ${m.screen || ''}\n${head}${pitch}${evs}${lines ? 'text:\n' + lines : ''}`;
 }).join('\n\n');
 
 async function make({ text, images, webOn }) {
@@ -291,6 +326,13 @@ async function make({ text, images, webOn }) {
   const out = parse(r.text);
   if (!out) return { err: 'parse' };
   for (const k of ['home', 'away']) if (out[k]) out[k] = fixHe(out[k]);
+  if (alignHeader(out, list) && out.post) {
+    const facts = { competition_text: list.map(m => (m.lines || []).slice(0, 4).join(' ')).join(' '), home: out.home, away: out.away, home_goals: out.hs, away_goals: out.as, home_scorers: out.scorers?.home || [], away_scorers: out.scorers?.away || [], newest_goal: out.kind === 'goal' ? out.goal : null };
+    const fx = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: `The draft post below has the wrong teams or score. Rewrite it so it matches these facts EXACTLY (home team first in the score line). Keep its style. Return ONLY JSON: {"post": "..."}\nFacts: ${JSON.stringify(facts)}\n\nDraft:\n${out.post}` }], { maxTokens: 2000, json: true });
+    const d = fx.ok ? parse(fx.text) : null;
+    if (d?.post) out.post = d.post;
+    out.doubts = [...(Array.isArray(out.doubts) ? out.doubts : []), 'תיקנתי את הקבוצות או התוצאה לפי הכותרת בצילום. בדקו שזה נכון.'];
+  }
   out.post = homeFirst(fixPost(out.post || ''), out);
   if (out.kind === 'news' || !out.kind) { out.kind = 'news'; out.news = { ...(out.news || {}), post: out.post } }
   out.transcript = list.filter(m => m.kind !== 'photo').map(m => [m.header?.right_team && `${m.header.right_team} ${m.header.right_score ?? ''} – ${m.header.left_score ?? ''} ${m.header.left_team}`, ...(m.lines || [])].filter(Boolean).join('\n')).join('\n');
