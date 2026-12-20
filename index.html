@@ -1362,7 +1362,7 @@ async function ai(task, payload) {
   aiBusy(true);
   try {
     const r = await fetch('/api/ai', {method: 'POST', headers: {'content-type': 'application/json', 'x-team-code': gcode}, body: JSON.stringify({task, ...payload})});
-    if (r.status === 401) { gcode = ''; try { localStorage.removeItem(CODEKEY) } catch (e) {} askCode(); throw new Error('code') }
+    if (r.status === 401) { gcode = ''; try { localStorage.removeItem(CODEKEY) } catch (e) {} askCode(); aistat('הקוד לא נכון. מעתיקים אותו מקבוצת המנהלים ומקלידים שוב.'); throw new Error('code') }
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'ai');
     return d.result || {};
@@ -1383,7 +1383,7 @@ async function aiRetry(task, payload) {
 function aiErr(e) {
   const m = e && e.message;
   if (m === 'nocode' || m === 'code') return;
-  aistat(m === 'setup' ? 'ה־AI עוד לא מחובר עד הסוף. איתן צריך להשלים הגדרה אחת ב־Vercel.' : m === 'credits' || m === 'busy' ? 'יש עומס על ה־AI החינמי. מחכים דקה ומנסים שוב.' : m === 'empty' ? 'לא נמצא מה להכין. נסו לנסח אחרת.' : m === 'quota' ? 'נגמרה להיום המכסה החינמית של חיפוש האינטרנט. צילומים וכתיבה ממשיכים לעבוד. נסו לחפש שוב מאוחר יותר.' : m === 'slow' ? 'החיפוש באינטרנט לקח יותר מדי זמן. נסו שוב.' : m === 'unreadable' ? 'ה־AI לא הצליח לקרוא את הטקסט בצילום, אז לא הכנתי כלום. נסו צילום חד יותר.' : 'ה־AI לא הצליח הפעם. נסו שוב בעוד רגע.');
+  aistat(m === 'setup' ? 'ה־AI עוד לא מחובר עד הסוף. איתן צריך להשלים הגדרה אחת ב־Vercel.' : m === 'credits' || m === 'busy' ? 'יש עומס על ה־AI החינמי. מחכים דקה ומנסים שוב.' : m === 'empty' ? 'לא נמצא מה להכין. נסו לנסח אחרת.' : m === 'quota' ? 'נגמרה להיום המכסה החינמית של ה־AI לפעולה הזאת (בדרך כלל חיפוש באינטרנט). שאר הכפתורים ממשיכים לעבוד. נסו שוב מאוחר יותר.' : m === 'slow' ? 'החיפוש באינטרנט לקח יותר מדי זמן. נסו שוב.' : m === 'unreadable' ? 'ה־AI לא הצליח לקרוא את הטקסט בצילום, אז לא הכנתי כלום. נסו צילום חד יותר.' : 'ה־AI לא הצליח הפעם. נסו שוב בעוד רגע.');
   toast('ה־AI לא הצליח');
 }
 function findTeam(...qs) {

@@ -167,6 +167,7 @@ Rules:
 
 const GLOSSARY = `How to read 365Scores screens (Hebrew app):
 - In the match header the HOME team is on the RIGHT and the AWAY team on the LEFT; each score belongs to the team next to it (right_score = home goals).
+- The copied text lists items of one visual row from RIGHT to LEFT: a result row "A | x - y | B" means A is the RIGHT team = HOME with x goals, B is the LEFT team = AWAY with y goals. So it becomes "A x – y B" (never "B y – x A"). A name in bold is the winner.
 - Tabs and menus are not news: משחק, באזז, המלצות, פרטים, הרכבים, חיסורים, סטטיסטיקה, ראש בראש, טבלה, תחזית.
 - "חיסורים" / "לא ישחקו" = players who will NOT play in the upcoming match (injured or suspended). This is never a lineup.
 - "הרכבים" with players on a pitch = the starting eleven. "הרכב משוער" = a PREDICTED lineup, not the official one: say so in the post ("ההרכב המשוער") and in "doubts". "ספסל" = bench.
@@ -195,7 +196,7 @@ How to choose "kind":
 - "goal": a goal was just scored in a live match (describe the newest goal in "goal"; hs/as = the score after it).
 - "final": the match is over (list all scorers in "scorers").
 - "lineup": ONLY a starting eleven in a formation (from "pitch" rows). Rows go from the goalkeeper to the attack, each row left to right exactly as given. Two teams = "lineup" + "lineup2".
-- "results": several finished matches. "fixtures": several upcoming matches with times.
+- "results": several finished matches. "fixtures": several upcoming matches with times. Keep ONLY Spanish clubs (La Liga, Copa del Rey, Spanish lower leagues, Spanish clubs in Europe): skip the Premier League, Serie A and every other league.
 - "news": everything else (missing players, transfers, quotes, awards, stats, previews). Fill "news".
 Write every name in Hebrew letters only: no Arabic and no Latin letters (Pol Fernández = פול פרננדס, Sergi Casals = סרג'י קסאלס).
 "hs" and "as" come ONLY from the match header: hs = right_score (home), as = left_score (away). Ignore other numbers (event scores, dates, stats). In "events", column "right" = the home team, "left" = the away team: use it to put each scorer in the right team.
@@ -216,8 +217,17 @@ const CLUB_RE = new RegExp(`(${CLUBS.map(c => c.replace(/[.*+?^${}()|[\]\\']/g, 
 const AR = { 'ا': 'א', 'أ': 'א', 'إ': 'א', 'آ': 'א', 'ب': 'ב', 'ت': 'ת', 'ث': 'ת', 'ج': 'ג', 'ح': 'ח', 'خ': 'ח', 'د': 'ד', 'ذ': 'ד', 'ر': 'ר', 'ز': 'ז', 'س': 'ס', 'ش': 'ש', 'ص': 'צ', 'ض': 'ד', 'ط': 'ט', 'ظ': 'ז', 'ع': 'ע', 'غ': 'ג', 'ف': 'פ', 'ق': 'ק', 'ك': 'כ', 'ل': 'ל', 'م': 'מ', 'ن': 'נ', 'ه': 'ה', 'ة': 'ה', 'و': 'ו', 'ي': 'י', 'ى': 'י', 'ء': '' };
 const LAT = { a: 'א', b: 'ב', c: 'ק', d: 'ד', e: 'ה', f: 'פ', g: 'ג', h: 'ה', i: 'י', j: 'ח', k: 'ק', l: 'ל', m: 'מ', n: 'נ', o: 'ו', p: 'פ', q: 'ק', r: 'ר', s: 'ס', t: 'ט', u: 'ו', v: 'ו', w: 'ו', x: 'קס', y: 'י', z: 'ז' };
 // A team field that holds only a short or 365-style name gets the channel's full name.
-const SHORT = { 'סרגוסה': 'ריאל סרגוסה', 'סראגוסה': 'ריאל סרגוסה', "סרג'אוסה": 'ריאל סרגוסה', 'סוסיאדד': 'ריאל סוסיאדד', 'בטיס': 'ריאל בטיס', 'אתלטיקו': 'אתלטיקו מדריד', 'ראיו': 'ראיו וייקאנו', 'ראיו ואייקנו': 'ראיו וייקאנו', 'ראיו ואיקנו': 'ראיו וייקאנו', 'סלטה': 'סלטה ויגו', 'דפורטיבו': 'דפורטיבו לה קורוניה', 'דפורטיבו אה קורוניה': 'דפורטיבו לה קורוניה', 'רסינג': 'רסינג סנטנדר', 'ראסינג סנטנדר': 'רסינג סנטנדר', 'אתלטיק': 'אתלטיק בילבאו', 'אתלטיק קלאב': 'אתלטיק בילבאו', 'ריאל': 'ריאל מדריד', 'מלאגה': 'מאלגה', 'בארסה': 'ברצלונה', 'ברסה': 'ברצלונה', 'ספורטינג': 'ספורטינג חיחון', 'אוביידו': 'ריאל אוביידו', 'וילארריאל': 'ויאריאל', 'אלצ׳ה': "אלצ'ה", 'אלצה': "אלצ'ה" };
-const fullClub = t => { const k = fixHe(String(t || '').trim()); return SHORT[k] || k };
+const SHORT = { 'סרגוסה': 'ריאל סרגוסה', 'סראגוסה': 'ריאל סרגוסה', "סרג'אוסה": 'ריאל סרגוסה', 'סוסיאדד': 'ריאל סוסיאדד', 'בטיס': 'ריאל בטיס', 'אתלטיקו': 'אתלטיקו מדריד', 'ראיו': 'ראיו וייקאנו', 'ראיו ואייקנו': 'ראיו וייקאנו', 'ראיו ואיקנו': 'ראיו וייקאנו', 'סלטה': 'סלטה ויגו', 'דפורטיבו': 'דפורטיבו לה קורוניה', 'דפורטיבו אה קורוניה': 'דפורטיבו לה קורוניה', 'רסינג': 'רסינג סנטנדר', 'ראסינג סנטנדר': 'רסינג סנטנדר', 'אתלטיק': 'אתלטיק בילבאו', 'אתלטיק קלאב': 'אתלטיק בילבאו', 'ריאל': 'ריאל מדריד', 'מלאגה': 'מאלגה', 'בארסה': 'ברצלונה', 'ברסה': 'ברצלונה', 'ספורטינג': 'ספורטינג חיחון', 'אוביידו': 'ריאל אוביידו', 'וילארריאל': 'ויאריאל', 'אלצ׳ה': "אלצ'ה", 'אלצה': "אלצ'ה", 'חספה': 'חטאפה', 'גטאפה': 'חטאפה', 'גירונה': 'חירונה', 'סביליא': 'סביליה', 'ולנסייה': 'ולנסיה' };
+const CANON = ['ברצלונה','ריאל מדריד','אתלטיקו מדריד','אתלטיק בילבאו','ריאל סוסיאדד','ריאל בטיס','סביליה','ולנסיה','ויאריאל','סלטה ויגו','אספניול','חירונה','אוסאסונה','מיורקה','ראיו וייקאנו','אלאבס','חטאפה','לבאנטה',"אלצ'ה",'ריאל אוביידו','מאלגה','ריאל סרגוסה','לגאנס','אלמריה','גרנדה','קאדיס','לאס פלמאס','ריאל ויאדוליד','ספורטינג חיחון','דפורטיבו לה קורוניה','רסינג סנטנדר'];
+const fullClub = t => {
+  const k = fixHe(String(t || '').trim());
+  if (SHORT[k] || CANON.includes(k)) return SHORT[k] || k;
+  // An OCR near-miss of a known club (חספה -> חטאפה, אוסמסונה -> אוסאסונה).
+  if (/\s(ב['׳]|B|II|U19|U21)$/.test(k)) return k; // reserve and youth teams are different clubs
+  const len = x => x.replace(/[^א-ת]/g, '').length;
+  let best = '', bs = 0; for (const c of CANON) { const v = Math.abs(len(k) - len(c)) <= 2 ? sim(k, c) : 0; if (v > bs) { bs = v; best = c } }
+  return bs >= 0.6 ? best : k;
+};
 function fixHe(t) {
   return String(t || '').replace(/[\u0600-\u06FF]/g, c => AR[c] ?? '')
     .replace(/[א-ת][a-z]+|[a-z]+(?=[א-ת])/gi, m => m.replace(/[a-z]/gi, c => LAT[c.toLowerCase()] || '')).replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד').replace(/(רייסינג|ראסינג)(?! סנטנדר)/g, 'רסינג סנטנדר')
