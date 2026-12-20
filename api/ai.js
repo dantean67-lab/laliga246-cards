@@ -57,7 +57,7 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
   const r = await post429(p.url, {
     method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     body: JSON.stringify({ model: p.model, temperature: vision ? 0 : 0.3, max_tokens: maxTokens, ...extra, messages }),
-  }, vision ? 30 : 8);
+  }, vision ? 30 : 15);
   const text = await r.text();
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   if (!r.ok) console.error('llm', p.name, p.model, r.status, text.slice(0, 300));
@@ -230,7 +230,7 @@ const fullClub = t => {
 };
 function fixHe(t) {
   return String(t || '').replace(/[\u0600-\u06FF]/g, c => AR[c] ?? '')
-    .replace(/[א-ת][a-z]+|[a-z]+(?=[א-ת])/gi, m => m.replace(/[a-z]/gi, c => LAT[c.toLowerCase()] || '')).replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד').replace(/(רייסינג|ראסינג)(?! סנטנדר)/g, 'רסינג סנטנדר')
+    .replace(/[א-ת][a-z]+|[a-z]+(?=[א-ת])/gi, m => m.replace(/[a-z]/gi, c => LAT[c.toLowerCase()] || '')).replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד').replace(/(רייסינג|ראסינג|רסינג)(\s+סנט[א]?נדר)?/g, 'רסינג סנטנדר')
     .replace(CLUB_RE, (m, club, verb) => `${club} ${FEM[verb]}`)
     .replace(/(ניצחה|מנצחת|ניצח|מנצח|ניצחון)(\s+)(\d+)\s*[–-]\s*(\d+)/g, (m, w, sp, a, b) => Number(a) < Number(b) ? `${w}${sp}${b}–${a}` : m);
 }
@@ -364,7 +364,7 @@ async function make({ text, images, webOn }) {
     if (d && Array.isArray(d.facts) && d.facts.length) found = d.facts.map(f => `- ${f.fact}${f.date ? ` (${f.date})` : ''}${f.source ? ` [${f.source}${f.official === false ? ', reports' : ''}]` : ''}`).join('\n') + (d.conflicts?.length ? `\nConflicts to mention in "doubts": ${d.conflicts.join('; ')}` : '');
   }
   const prompt = `${TASKS[images.length && !text.trim() ? 'shot' : 'make']}\nToday is ${today()}.\n\n${GLOSSARY}\n\n${SCHEMA}\n\n---\n${text.trim() ? `What the admin wrote (the main source, current and correct):\n${text.trim()}\n\n` : ''}${seen ? `Exact text copied from the attached images:\n${seen}\n\n` : ''}${found ? `Facts found on the web (background only; never let them override the admin or the screenshots; mention the source type in the post only as "לפי הדיווחים" when not official):\n${found}\n` : ''}`;
-  const r = await llm([{ role: 'system', content: STYLE + '\n\n' + EXAMPLES }, { role: 'user', content: prompt }], { maxTokens: 4000, effort: 'medium', json: true });
+  const r = await llm([{ role: 'system', content: STYLE + '\n\n' + EXAMPLES }, { role: 'user', content: prompt }], { maxTokens: 2600, effort: images.length ? 'medium' : 'low', json: true });
   if (!r.ok) return { err: r.err || 'ai' };
   const out = parse(r.text);
   if (!out) return { err: 'parse' };
@@ -472,7 +472,7 @@ Check at most 8 claims, most important first. "unclear" when you cannot find a r
 }
 
 async function rewrite(text) {
-  const r = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: `Rewrite the draft post below for the channel, following the admin's request. Use only its facts plus anything the admin adds. Keep scores, names and minutes exactly. Return ONLY JSON: {"post": "the full post"}\n\n---\n${text}` }], { maxTokens: 3000, json: true });
+  const r = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: `Rewrite the draft post below for the channel, following the admin's request. Use only its facts plus anything the admin adds. Keep scores, names and minutes exactly. Return ONLY JSON: {"post": "the full post"}\n\n---\n${text}` }], { maxTokens: 1800, json: true });
   const d = r.ok ? parse(r.text) : null;
   return d?.post ? { out: { post: fixPost(d.post) } } : { err: r.err || 'parse' };
 }

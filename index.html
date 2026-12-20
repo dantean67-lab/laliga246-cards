@@ -1452,6 +1452,16 @@ function applyShot(R) {
     applyGoal();
     return 'מילאתי כרטיס גול. נשאר להוסיף תמונה מהמשחק.';
   }
+  if (k === 'final' && Number.isInteger(R.photo)) {
+    // A photo came with the screenshots: final card with the photo (channel rule: final cards get a real photo).
+    const P = S.photo; S.mode = 'photo'; P.preset = 'final'; P.bar = 'score';
+    setTeam('photo.home', R.home, R.home_en); setTeam('photo.away', R.away, R.away_en);
+    P.hs = num(R.hs); P.as = num(R.as);
+    const sc = R.scorers || {}, names = [...(sc.home || []), ...(sc.away || [])].map(t => tx(t).replace(/,?\s*בדקה\s*/, ' ')).filter(Boolean);
+    let sub = ''; for (const n of names) { const t = sub ? `${sub} · ${n}` : n; if (t.length > 50) break; sub = t }
+    Object.assign(P, {title: tx(R.title) || 'סיום', sub, pill: 'סיום', note: '', center: '', bartext: ''});
+    return 'מילאתי כרטיס סיום עם התמונה.';
+  }
   if (k === 'final') {
     const P = S.score; S.mode = 'score';
     setTeam('score.home', R.home, R.home_en); setTeam('score.away', R.away, R.away_en);
