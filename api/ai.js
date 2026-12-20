@@ -188,7 +188,7 @@ How to choose "kind":
 - "results": several finished matches. "fixtures": several upcoming matches with times.
 - "news": everything else (missing players, transfers, quotes, awards, stats, previews). Fill "news".
 Write every name in Hebrew letters only (no Arabic). Use only facts that appear in the input; leave unknown fields empty. The "post" follows the channel style and the example posts exactly.
-OCR repair: the screenshot text was read by OCR and Hebrew letters are often misread (ל/ו/ן, ה/ח/ת, ר/ד, ס/ם, י/ו). ALWAYS repair names: for each player, think who wears that shirt number at that club this season; if the OCR letters look like a garbled version of his name, write his standard Hebrew name. Examples: Barcelona 10 "לקיני איאקאל" = למין ימאל; Barcelona 8 "פדרו" = פדרי; Real Madrid 1 "קורואבה" = קורטואה; Real Madrid 22 "וודריגו" = רודיגר; Real Madrid 8 "וולארדה" = ואלוורדה; Real Madrid 6 "קמביווארה" = קמאבינגה; "מלגאה" = מאלגה. Repair a name ONLY into a player of THAT club who wears THAT shirt number; never into a coach, a player of another club or a famous name that merely looks similar (Barcelona 12 "צ'אבי אספס" must NOT become צ'אבי אלונסו, who is a coach and not a Barcelona player). Event lists (goals, cards) show no shirt numbers: there, repair a name when the letters are a near-miss of a well-known player of THAT club (Atlético "דידי הנקו" = דויד האנצקו, because ו and י are easily confused). If you do not know who wears that number now (new or young players), keep the name exactly as read and add a doubt like "לבדוק את האיות של צ'אבי אספס". Fix obvious typos in ordinary words too. Do not list names you repaired confidently. Every "doubts" item is a short, clear Hebrew sentence.
+OCR repair: the screenshot text was read by OCR and Hebrew letters are often misread (ל/ו/ן, ה/ח/ת, ר/ד, ס/ם, י/ו). ALWAYS repair names: for each player, think who wears that shirt number at that club this season; if the OCR letters look like a garbled version of his name, write his standard Hebrew name. Examples: Barcelona 10 "לקיני איאקאל" = למין ימאל; Barcelona 8 "פדרו" = פדרי; Real Madrid 1 "קורואבה" = קורטואה; Real Madrid 22 "וודריגו" = רודיגר; Real Madrid 8 "וולארדה" = ואלוורדה; Real Madrid 6 "קמביווארה" = קמאבינגה; "מלגאה" = מאלגה. Repair a name ONLY into a player of THAT club who wears THAT shirt number; never into a coach, a player of another club or a famous name that merely looks similar (Barcelona 12 "צ'אבי אספס" must NOT become צ'אבי אלונסו, who is a coach and not a Barcelona player). Event lists (goals, cards) show no shirt numbers: there, repair a name when the letters are a near-miss of a well-known player of THAT club (Atlético "דידי הנקו" = דויד האנצקו and "בנואנן דייויד" = ג'ונתן דייוויד, because ו/י and ג'/ב are easily confused). If you do not know who wears that number now (new or young players), keep the name exactly as read and add a doubt like "לבדוק את האיות של צ'אבי אספס". Fix obvious typos in ordinary words too. Do not list names you repaired confidently. Every "doubts" item is a short, clear Hebrew sentence.
 "titles", "title" and "news.title" are short card headlines built ONLY from the facts (never invent VAR decisions, records or drama). They never contain a score or goal numbers: the card already shows the score big.`
 
 const TASKS = {
@@ -204,6 +204,13 @@ function fixHe(t) {
   return String(t || '').replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד')
     .replace(CLUB_RE, (m, club, verb) => `${club} ${FEM[verb]}`)
     .replace(/(ניצחה|מנצחת|ניצח|מנצח|ניצחון)(\s+)(\d+)\s*[–-]\s*(\d+)/g, (m, w, sp, a, b) => Number(a) < Number(b) ? `${w}${sp}${b}–${a}` : m);
+}
+// The score line always starts with the home team, whatever order the model chose.
+function homeFirst(t, o) {
+  const { home: h, away: a, hs, as } = o || {};
+  if (!h || !a || hs === null || hs === undefined || as === null || as === undefined) return t;
+  const esc = x => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return String(t || '').replace(new RegExp(`${esc(a)}\\s*(\\d+)\\s*[–-]\\s*(\\d+)\\s*${esc(h)}`, 'g'), (m, x, y) => `${h} ${y} – ${x} ${a}`);
 }
 function fixPost(p) {
   let t = String(p || '').replace(/📅/g, '🗓️').replace(/【[^】]*】/g, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -276,14 +283,14 @@ async function make({ text, images, webOn }) {
   if (!r.ok) return { err: r.err || 'ai' };
   const out = parse(r.text);
   if (!out) return { err: 'parse' };
-  out.post = fixPost(out.post || '');
+  for (const k of ['home', 'away']) if (out[k]) out[k] = fixHe(out[k]);
+  out.post = homeFirst(fixPost(out.post || ''), out);
   if (out.kind === 'news' || !out.kind) { out.kind = 'news'; out.news = { ...(out.news || {}), post: out.post } }
   out.transcript = list.filter(m => m.kind !== 'photo').map(m => [m.header?.right_team && `${m.header.right_team} ${m.header.right_score ?? ''} – ${m.header.left_score ?? ''} ${m.header.left_team}`, ...(m.lines || [])].filter(Boolean).join('\n')).join('\n');
   const ph = list.find(m => m.kind === 'photo');
   if ((out.photo === null || out.photo === undefined) && ph) out.photo = Number.isInteger(ph.i) ? ph.i : list.indexOf(ph);
   if (!Array.isArray(out.titles)) out.titles = [];
   out.titles = out.titles.map(fixHe);
-  for (const k of ['home', 'away']) if (out[k]) out[k] = fixHe(out[k]);
   if (Array.isArray(out.rows)) out.rows.forEach(r => { if (r) { r.home = fixHe(r.home); r.away = fixHe(r.away) } });
   if (out.title) out.title = fixHe(out.title);
   if (out.news) { if (out.news.title) out.news.title = fixHe(out.news.title); if (out.news.sub) out.news.sub = fixHe(out.news.sub) }
