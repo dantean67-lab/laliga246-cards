@@ -73,7 +73,7 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
 // One web-search call (Groq runs the searches itself). Returns the model's final text.
 async function web(prompt, maxTokens = 3000, model = SEARCH_MODEL, retry = true, { ms = 45000, effort = 'medium', sys = '' } = {}) {
   if (!GROQ) return { ok: false, err: 'setup', text: '' };
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+  const t0 = Date.now(), ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
   let r;
   try { r = await post429(GROQ_URL, {
     method: 'POST', signal: ctl.signal, headers: { authorization: `Bearer ${GROQ}`, 'content-type': 'application/json' },
@@ -82,7 +82,7 @@ async function web(prompt, maxTokens = 3000, model = SEARCH_MODEL, retry = true,
   const text = await r.text().catch(() => ''); clearTimeout(timer);
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   if (!r.ok) console.error('web', model, r.status, text.slice(0, 300));
-  if (!r.ok && retry && (errOf(r, text) === 'busy' || errOf(r, text) === 'quota') && OTHER(model)) return web(prompt, maxTokens, OTHER(model), false, { ms: Math.max(8000, ms - 10000), effort, sys });
+  if (!r.ok && retry && (errOf(r, text) === 'busy' || errOf(r, text) === 'quota') && OTHER(model)) return web(prompt, maxTokens, OTHER(model), false, { ms: Math.max(8000, ms - (Date.now() - t0) - 1000), effort, sys });
   return { ok: r.ok, err: errOf(r, text), text: clean(data?.choices?.[0]?.message?.content) };
 }
 
@@ -477,7 +477,7 @@ async function whatsnew(model = SEARCH_MODEL) {
   const w = await web(`Today is ${today()}. You are the news desk of a Hebrew WhatsApp channel about La Liga and Spanish clubs in Europe.
 Search the web for the most important news of the LAST 24 HOURS. First every La Liga match that ended in the last 24 hours (one item per match, with the final score), then: injuries and missing players, official transfers and strong transfer reports, coach news, awards, matches still to come today. Cover all of La Liga, not only Barcelona and Real Madrid. Prefer laliga.com, club sites, Marca, AS, Mundo Deportivo, Sport, ESPN, The Athletic, Fabrizio Romano.
 Return ONLY JSON: {"items": [{"type": "result" | "news", "match": {"home": "home club in English", "away": "away club in English", "home_goals": 0, "away_goals": 0} or null, "facts": "2-4 English sentences with the exact facts from the source (scorers with minutes for a result)", "official": true or false, "date": "YYYY-MM-DD, the day it HAPPENED", "source": "site domain", "url": "link"}]}
-Up to 10 items, most important first. Skip anything older than 48 hours. Never invent anything: every fact must appear in the source you link. Use full English club names.`, 4000, model, true, { ms: 38000 });
+Up to 10 items, most important first. Skip anything older than 48 hours. Never invent anything: every fact must appear in the source you link. Use full English club names.`, 4000, model, true, { ms: 44000 });
   if (!w.ok) return { err: w.err || 'ai' };
   const d = parse(w.text);
   const old = Date.now() - 3 * 864e5;
@@ -542,7 +542,7 @@ export async function GET(request) {
       body: JSON.stringify({ model: u.searchParams.get('gw'), max_tokens: 200, messages: [{ role: 'user', content: [{ type: 'text', text: 'Copy every line of text in this image exactly, nothing else.' }, { type: 'image_url', image_url: { url: PROBE_IMG } }] }] }) });
     return json({ ms: Date.now() - t0, status: r.status, body: (await r.text()).slice(0, 600) });
   }
-  if (u.searchParams.get('rewrite')) return json({ ms: Date.now() - t0, ...(await rewrite(u.searchParams.get('rewrite'))) });
+  if (u.searchParams.get('rewrite')) { const res = await rewrite(u.searchParams.get('rewrite')); return json({ ms: Date.now() - t0, ...res }) }
   if (u.searchParams.get('check')) return json({ ms: Date.now() - t0, ...(await check(u.searchParams.get('check'))) });
   if (u.searchParams.get('news')) { const res = u.searchParams.get('m') ? await whatsnew(u.searchParams.get('m') === '120' ? 'openai/gpt-oss-120b' : SEARCH_MODEL) : await cachedNews(!!u.searchParams.get('fresh')); return json({ ms: Date.now() - t0, ...res }) }
   if (u.searchParams.get('search')) {
