@@ -26,8 +26,8 @@ async function refreshVisionModel() {
 }
 const GOOGLE = () => ({ name: 'google', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
 function provider(vision, noGoogle) {
-  // Screenshots: Gemini reads Hebrew far better than the free Groq vision model, so it goes first when a free Gemini key is set.
-  if (vision && GEMINI && !noGoogle) return GOOGLE();
+  // With a free Gemini key, Gemini reads screenshots and writes Hebrew far better than the free Groq models: it goes first, Groq is the backup.
+  if (GEMINI && !noGoogle) return GOOGLE();
   if (GROQ) return { name: 'groq', url: GROQ_URL, model: vision ? (process.env.GROQ_VISION_MODEL || visionModel) : TEXT_MODEL };
   if (GEMINI) return GOOGLE();
   return { name: 'gateway', url: 'https://ai-gateway.vercel.sh/v1/chat/completions', model: process.env.AI_MODEL || 'google/gemini-3-flash' };
@@ -56,12 +56,14 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
   // The screenshot reader has no second model on Groq, so it may wait longer for its per-minute budget.
   const r = await post429(p.url, {
     method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: p.model, temperature: vision ? 0 : 0.3, max_tokens: maxTokens, ...extra, messages }),
+    body: JSON.stringify({ model: p.model, temperature: vision ? 0 : 0.3, max_tokens: p.name === 'google' ? maxTokens + 2048 : maxTokens, ...extra, messages }),
   }, vision ? 30 : 15);
   const text = await r.text();
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   if (!r.ok) console.error('llm', p.name, p.model, r.status, text.slice(0, 300));
-  if (!r.ok && vision && p.name === 'google' && GROQ) return llm(messages, { maxTokens, vision, effort, json, retry, noGoogle: true });
+  // JSON mode fails when the answer is cut off: try once more without it (the parser handles plain text).
+  if (!r.ok && retry && json && /json_validate_failed/.test(text)) return llm(messages, { maxTokens, vision, effort: 'low', json: false, retry: false, model: p.name === 'groq' ? p.model : '', noGoogle });
+  if (!r.ok && p.name === 'google' && GROQ) return llm(messages, { maxTokens: vision ? 1000 : maxTokens, vision, effort, json, retry, noGoogle: true });
   if (!r.ok && retry && vision && p.name === 'groq' && /model_not_found|does not exist|decommission/i.test(text) && !process.env.GROQ_VISION_MODEL && await refreshVisionModel())
     return llm(messages, { maxTokens, vision, effort, json, retry: false });
   if (!r.ok && retry && !vision && p.name === 'groq' && /busy|quota/.test(errOf(r, text)) && OTHER(p.model)) return llm(messages, { maxTokens, vision, effort, json, retry: false, model: OTHER(p.model) });
@@ -283,6 +285,9 @@ function fixPost(p) {
   if (!t) return t;
   t = fixHe(t).replace(/,?\s*(אחרי|לאחר) בישול של\s*(?=[.!,\n]|$)/g, '').replace(/(^|[\s(🕒⏱️])(\d{1,3}(?:\+\d{1,2})?)['′](?![א-ת])/gm, (m, a, n) => `${a}בדקה ${n}`);
   t = t.replace(/\*([^*\n]+?)\s*🤔\s*\*/g, '*$1* 🤔');
+  // The same paragraph twice (e.g. the score line with two different emojis) stays once.
+  const seenP = new Set();
+  t = t.split(/\n{2,}/).filter(par => { const k = par.replace(/[^\p{L}\p{N}]/gu, ''); if (k && seenP.has(k)) return false; seenP.add(k); return true }).join('\n\n');
   t = t.replace(/📲[^\n]*\n(?=\s*https:\/\/whatsapp\.com\/channel)/, '📲 להצטרפות לערוץ 👇\n');
   if (!t.includes(LINK)) t = t.replace(/\n*📲[^\n]*\n?\s*$/, '') + `\n\n📲 להצטרפות לערוץ 👇\n${LINK}`;
   return t;
@@ -364,7 +369,7 @@ async function make({ text, images, webOn }) {
     if (d && Array.isArray(d.facts) && d.facts.length) found = d.facts.map(f => `- ${f.fact}${f.date ? ` (${f.date})` : ''}${f.source ? ` [${f.source}${f.official === false ? ', reports' : ''}]` : ''}`).join('\n') + (d.conflicts?.length ? `\nConflicts to mention in "doubts": ${d.conflicts.join('; ')}` : '');
   }
   const prompt = `${TASKS[images.length && !text.trim() ? 'shot' : 'make']}\nToday is ${today()}.\n\n${GLOSSARY}\n\n${SCHEMA}\n\n---\n${text.trim() ? `What the admin wrote (the main source, current and correct):\n${text.trim()}\n\n` : ''}${seen ? `Exact text copied from the attached images:\n${seen}\n\n` : ''}${found ? `Facts found on the web (background only; never let them override the admin or the screenshots; mention the source type in the post only as "לפי הדיווחים" when not official):\n${found}\n` : ''}`;
-  const r = await llm([{ role: 'system', content: STYLE + '\n\n' + EXAMPLES }, { role: 'user', content: prompt }], { maxTokens: 2600, effort: images.length ? 'medium' : 'low', json: true });
+  const r = await llm([{ role: 'system', content: STYLE + '\n\n' + EXAMPLES }, { role: 'user', content: prompt }], { maxTokens: 3200, effort: 'low', json: true });
   if (!r.ok) return { err: r.err || 'ai' };
   const out = parse(r.text);
   if (!out) return { err: 'parse' };
