@@ -3,6 +3,7 @@
 // Web search (Groq browser_search on gpt-oss-120b): "what's new", fact checks, filling in details.
 // Every call needs the team code (env GALLERY_CODE) in the x-team-code header.
 import { getVercelOidcToken } from '@vercel/oidc';
+import { put, list } from '@vercel/blob';
 
 const GROQ = process.env.GROQ_API_KEY || '';
 const GEMINI = process.env.GEMINI_API_KEY || '';
@@ -73,7 +74,7 @@ async function web(prompt, maxTokens = 3000, model = SEARCH_MODEL, retry = true,
   const text = await r.text().catch(() => ''); clearTimeout(timer);
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   if (!r.ok) console.error('web', model, r.status, text.slice(0, 300));
-  if (!r.ok && retry && errOf(r, text) === 'busy' && !/per day/i.test(text) && OTHER(model)) return web(prompt, maxTokens, OTHER(model), false, { ms: Math.max(8000, ms - 10000), effort, sys });
+  if (!r.ok && retry && (errOf(r, text) === 'busy' || errOf(r, text) === 'quota') && OTHER(model)) return web(prompt, maxTokens, OTHER(model), false, { ms: Math.max(8000, ms - 10000), effort, sys });
   return { ok: r.ok, err: errOf(r, text), text: clean(data?.choices?.[0]?.message?.content) };
 }
 
@@ -321,6 +322,26 @@ const clubHe = n => {
   return hit ? CLUB_HE[hit] : '';
 };
 
+// What's new is shared by all admins: keep the last answer for 15 minutes (saves the daily search budget).
+async function cachedNews(fresh) {
+  const key = 'cache/whatsnew-v2.json';
+  if (!fresh && process.env.BLOB_READ_WRITE_TOKEN) {
+    try {
+      const { blobs } = await list({ prefix: key, limit: 1 });
+      const b = blobs[0];
+      if (b && Date.now() - new Date(b.uploadedAt).getTime() < 15 * 60e3) {
+        const r = await fetch(`${b.url}?t=${Date.now()}`);
+        if (r.ok) { const d = await r.json(); if (d?.out?.items?.length) return { ...d, cached: true } }
+      }
+    } catch (e) { console.error('news cache read', e?.message) }
+  }
+  const res = await whatsnew();
+  if (res.out && process.env.BLOB_READ_WRITE_TOKEN) {
+    try { await put(key, JSON.stringify(res), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 }) } catch (e) { console.error('news cache write', e?.message) }
+  }
+  return res;
+}
+
 async function whatsnew(model = SEARCH_MODEL) {
   // Step 1: the search model finds the news and reports it in English (it writes poor Hebrew).
   const w = await web(`Today is ${today()}. You are the news desk of a Hebrew WhatsApp channel about La Liga and Spanish clubs in Europe.
@@ -384,9 +405,16 @@ export async function GET(request) {
     const res = await make({ text: u.searchParams.get('textonly'), images: [], webOn: !!u.searchParams.get('web') });
     return json({ ms: Date.now() - t0, ...res });
   }
+  if (u.searchParams.get('gw')) {
+    // Does the Vercel AI Gateway answer for this project (free monthly credits)? Tries one tiny vision request.
+    const key = await getVercelOidcToken().catch(() => '');
+    const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ model: u.searchParams.get('gw'), max_tokens: 200, messages: [{ role: 'user', content: [{ type: 'text', text: 'Copy every line of text in this image exactly, nothing else.' }, { type: 'image_url', image_url: { url: PROBE_IMG } }] }] }) });
+    return json({ ms: Date.now() - t0, status: r.status, body: (await r.text()).slice(0, 600) });
+  }
   if (u.searchParams.get('rewrite')) return json({ ms: Date.now() - t0, ...(await rewrite(u.searchParams.get('rewrite'))) });
   if (u.searchParams.get('check')) return json({ ms: Date.now() - t0, ...(await check(u.searchParams.get('check'))) });
-  if (u.searchParams.get('news')) { const res = await whatsnew(u.searchParams.get('m') === '120' ? 'openai/gpt-oss-120b' : SEARCH_MODEL); return json({ ms: Date.now() - t0, ...res }) }
+  if (u.searchParams.get('news')) { const res = u.searchParams.get('m') ? await whatsnew(u.searchParams.get('m') === '120' ? 'openai/gpt-oss-120b' : SEARCH_MODEL) : await cachedNews(!!u.searchParams.get('fresh')); return json({ ms: Date.now() - t0, ...res }) }
   if (u.searchParams.get('search')) {
     const r = await web(`Today is ${today()}. Search the web: what is the next match of FC Barcelona and when does it start (Israel time)? Answer in one short Hebrew sentence with the source site.`, 1500);
     return json({ ms: Date.now() - t0, ok: r.ok, err: r.err, reply: r.text });
@@ -412,7 +440,7 @@ export async function POST(request) {
     if (task === 'shot' || task === 'make') {
       if (!images.length && !text.trim()) return json({ error: 'empty' }, 400);
       res = await make({ text, images, webOn: !!body.web });
-    } else if (task === 'whatsnew') res = await whatsnew();
+    } else if (task === 'whatsnew') res = await cachedNews(!!body.fresh);
     else if (task === 'check') { if (!text.trim()) return json({ error: 'empty' }, 400); res = await check(text) }
     else if (task === 'post') {
       if (!text.trim()) return json({ error: 'empty' }, 400);
