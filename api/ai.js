@@ -24,9 +24,12 @@ async function refreshVisionModel() {
   } catch (e) {}
   return false;
 }
-function provider(vision) {
+const GOOGLE = () => ({ name: 'google', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
+function provider(vision, noGoogle) {
+  // Screenshots: Gemini reads Hebrew far better than the free Groq vision model, so it goes first when a free Gemini key is set.
+  if (vision && GEMINI && !noGoogle) return GOOGLE();
   if (GROQ) return { name: 'groq', url: GROQ_URL, model: vision ? (process.env.GROQ_VISION_MODEL || visionModel) : TEXT_MODEL };
-  if (GEMINI) return { name: 'google', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' };
+  if (GEMINI) return GOOGLE();
   return { name: 'gateway', url: 'https://ai-gateway.vercel.sh/v1/chat/completions', model: process.env.AI_MODEL || 'google/gemini-3-flash' };
 }
 const errOf = (r, text) => r.ok ? '' : (/customer_verification|credit card/i.test(text) || r.status === 401 ? 'setup'
@@ -36,26 +39,29 @@ const clean = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').repl
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Groq free tier: on 429 wait what it asks (up to 15s) and try once more.
-async function post429(url, init) {
+async function post429(url, init, maxWait = 8) {
   let r = await fetch(url, init);
   if (r.status === 429) {
     const t = await r.clone().text();
     const sec = Number(r.headers.get('retry-after')) || Number((t.match(/try again in ([\d.]+)s/i) || [])[1]) || 6;
-    if (sec <= 8) { await sleep(sec * 1000 + 300); r = await fetch(url, init) }
+    if (sec <= maxWait) { await sleep(sec * 1000 + 300); r = await fetch(url, init) }
   }
   return r;
 }
-async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low', json = false, retry = true, model = '' } = {}) {
-  const p = provider(vision); if (model && p.name === 'groq') p.model = model;
+async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low', json = false, retry = true, model = '', noGoogle = false } = {}) {
+  const p = provider(vision, noGoogle); if (model && p.name === 'groq') p.model = model;
   const key = p.name === 'groq' ? GROQ : p.name === 'google' ? GEMINI : await getVercelOidcToken();
   const extra = p.name === 'gateway' ? { reasoning: { effort } } : /gpt-oss/.test(p.model) || p.name === 'google' ? { reasoning_effort: effort } : {};
   if (json && p.name === 'groq' && /gpt-oss/.test(p.model)) extra.response_format = { type: 'json_object' };
+  // The screenshot reader has no second model on Groq, so it may wait longer for its per-minute budget.
   const r = await post429(p.url, {
     method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     body: JSON.stringify({ model: p.model, temperature: vision ? 0 : 0.3, max_tokens: maxTokens, ...extra, messages }),
-  });
+  }, vision ? 20 : 8);
   const text = await r.text();
   let data = null; try { data = JSON.parse(text) } catch (e) {}
+  if (!r.ok) console.error('llm', p.name, p.model, r.status, text.slice(0, 300));
+  if (!r.ok && vision && p.name === 'google' && GROQ) return llm(messages, { maxTokens, vision, effort, json, retry, noGoogle: true });
   if (!r.ok && retry && vision && p.name === 'groq' && /model_not_found|does not exist|decommission/i.test(text) && !process.env.GROQ_VISION_MODEL && await refreshVisionModel())
     return llm(messages, { maxTokens, vision, effort, json, retry: false });
   if (!r.ok && retry && !vision && p.name === 'groq' && /busy|quota/.test(errOf(r, text)) && OTHER(p.model)) return llm(messages, { maxTokens, vision, effort, json, retry: false, model: OTHER(p.model) });
@@ -173,7 +179,7 @@ const SCHEMA = `Return ONLY a JSON object of this shape:
  "hs": home goals or null, "as": away goals or null,
  "goal": {"side": "home" | "away", "scorer": "Hebrew surname", "minute": "23" or "90+2", "pen": false, "assist": ""},
  "scorers": {"home": ["ימאל, בדקה 23"], "away": []},
- "lineup": {"team": "home" | "away", "formation": "4-3-3", "captain": "shirt number or empty", "rows": [[{"n": "1", "name": "goalkeeper"}], [...defenders], [...midfield], [...attack]]},
+ "lineup": {"team": "home" | "away", "predicted": true when the screen says "הרכב משוער" (else false), "formation": "4-3-3", "captain": "shirt number or empty", "rows": [[{"n": "1", "name": "goalkeeper"}], [...defenders], [...midfield], [...attack]]},
  "lineup2": same shape for the other team, or null,
  "rows": [{"home": "", "away": "", "home_en": "", "away_en": "", "hs": null, "as": null, "time": "22:00"}],
  "title": "short Hebrew card title or empty",

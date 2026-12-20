@@ -765,12 +765,14 @@ function drawLineup() {
   x.beginPath(); x.arc(W / 2, MY, 100, 0, Math.PI * 2); x.stroke();
   x.beginPath(); x.arc(W / 2, MY, 7, 0, Math.PI * 2); x.fillStyle = 'rgb(150,190,160)'; x.fill();
   [[Y0, 1], [Y1, -1]].forEach(([yb, s]) => { x.strokeRect(282, Math.min(yb, yb + s * 165), 516, 165); x.strokeRect(422, Math.min(yb, yb + s * 62), 236, 62) });
-  [['away', true], ['home', false]].forEach(([side, top]) => {
+  // One team only (the other has no names): it gets the whole pitch.
+  const one = lineupOne();
+  (one ? [[one, false]] : [['away', true], ['home', false]]).forEach(([side, top]) => {
     const T = L[side], rows = FROWS(T.formation), n = rows.length;
-    const step = Math.min(130, 392 / Math.max(1, n - 1)), sc = step < 110 ? .86 : 1;
+    const step = one ? Math.min(230, (Y1 - Y0 - 260) / Math.max(1, n - 1)) : Math.min(130, 392 / Math.max(1, n - 1)), sc = one ? 1.08 : step < 110 ? .86 : 1;
     let i = 0;
     rows.forEach((k, r) => {
-      const cy = top ? Y0 + 50 + r * step : Y1 - 80 - r * step;
+      const cy = top ? Y0 + 50 + r * step : Y1 - (one ? 110 : 80) - r * step;
       let xs = xsRow(k, r === n - 1 && r > 0); if (top) xs = xs.slice().reverse();
       xs.forEach(cx => {
         const p = T.players[i++] || {n: '', name: ''}, num = String(p.n || '').trim(), name = String(p.name || '').trim();
@@ -787,7 +789,7 @@ function drawLineup() {
         }
       });
     });
-    const tm = team(`lineup.${side}.team`), c = crest(tm.img, 92, 120), cy0 = top ? Y0 + 18 : Y1 - 150;
+    const tm = team(`lineup.${side}.team`), c = crest(tm.img, 92, 120), cy0 = top || one ? Y0 + 18 : Y1 - 150;
     if (c) put(c, 100 - c.w / 2, cy0 + (92 - c.h) / 2);
     x.font = F(900, 26); const fw = x.measureText(T.formation).width, by = cy0 + 100;
     rr(100 - fw / 2 - 16, by, 100 + fw / 2 + 16, by + 36, 18); x.fillStyle = GOLD; x.fill();
@@ -797,6 +799,8 @@ function drawLineup() {
   if (L.sub) { fit(L.sub, 700, 36, W - 140, 22, 'השורה מתחת'); text(L.sub, W / 2, 222, 'center', '#fff') }
   sig();
 }
+const named = side => S.lineup[side].players.some(p => String(p.name || '').trim());
+const lineupOne = () => named('home') && !named('away') ? 'home' : named('away') && !named('home') ? 'away' : '';
 function renderXI(side) {
   const T = S.lineup[side], rows = FROWS(T.formation), starts = [];
   let i = 0; rows.forEach(k => { starts.push(i); i += k });
@@ -851,7 +855,7 @@ function checks() {
     if (S.photo.bar === 'score' && (S.photo.hs === '' || S.photo.as === '')) out.push('חסרה תוצאה בסרגל התחתון.');
   }
   if (S.mode === 'score' && !S.score.center && (S.score.hs === '' || S.score.as === '')) out.push('חסרה תוצאה.');
-  if (S.mode === 'lineup') ['home', 'away'].forEach(k => {
+  if (S.mode === 'lineup') ['home', 'away'].filter(k => !lineupOne() || k === lineupOne()).forEach(k => {
     const T = S.lineup[k], nm = team(`lineup.${k}.team`).name || (k === 'home' ? 'קבוצת הבית' : 'קבוצת החוץ');
     const miss = T.players.filter(p => !String(p.name || '').trim()).length;
     if (miss) out.push(`בהרכב של ${nm} חסרים ${miss === 1 ? 'שחקן אחד' : miss + ' שחקנים'}.`);
@@ -1442,12 +1446,17 @@ function applyShot(R) {
   }
   if (k === 'lineup') {
     S.mode = 'lineup';
+    ['home', 'away'].forEach(k => { S.lineup[k].captain = ''; S.lineup[k].players = Array.from({length: 11}, () => ({n: '', name: ''})) });
+    setTeam('lineup.home.team', R.home, R.home_en); setTeam('lineup.away.team', R.away, R.away_en);
     const a = applyLineup(R, R.lineup), b = applyLineup(R, R.lineup2);
     if (!a && !b) { if (R.news) { applyNews(R.news); return 'זה לא הרכב, אז הכנתי כרטיס חדשות ופוסט.' } S.mode = 'photo'; return 'זה לא נראה כמו הרכב על מגרש. לחדשות כותבים מה קרה בתיבה של העוזר.' }
     const h = nameOf('lineup.home.team'), w = nameOf('lineup.away.team');
     if (h && w) S.lineup.sub = `${h} – ${w}`;
+    const pred = !!(R.lineup && R.lineup.predicted) || !!(R.lineup2 && R.lineup2.predicted), only = a && b ? '' : nameOf(`lineup.${(a ? R.lineup : R.lineup2).team === 'away' ? 'away' : 'home'}.team`);
+    S.lineup.title = only ? (pred ? `ההרכב המשוער של ${only}` : `ההרכב של ${only}`) : pred ? 'ההרכבים המשוערים' : 'ההרכבים הרשמיים';
+    if (S.lineup.title.length > 24) S.lineup.title = only ? (pred ? 'ההרכב המשוער' : 'ההרכב הפותח') : S.lineup.title;
     renderXI('home'); renderXI('away');
-    return b ? 'מילאתי את שני ההרכבים.' : 'מילאתי הרכב אחד. לקבוצה השנייה מעלים צילום נוסף.';
+    return (a && b ? 'מילאתי את שני ההרכבים.' : 'מילאתי הרכב של קבוצה אחת (הכרטיס מציג רק אותה). לשתי הקבוצות מעלים את שני הצילומים יחד.') + (pred ? ' זה הרכב משוער, לא רשמי.' : '');
   }
   if (k === 'results' || k === 'fixtures') {
     const fx = k === 'fixtures', P = S[k], max = fx ? 8 : 6;
