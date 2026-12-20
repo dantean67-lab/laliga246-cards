@@ -24,7 +24,17 @@ async function refreshVisionModel() {
   } catch (e) {}
   return false;
 }
-const GOOGLE = () => ({ name: 'google', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' });
+let geminiModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GOOGLE = () => ({ name: 'google', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: geminiModel });
+// Google retires model names too: when ours is gone, take the newest "flash" model the key can use.
+async function refreshGemini() {
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/models', { headers: { authorization: `Bearer ${GEMINI}` } });
+    const ids = ((await r.json()).data || []).map(m => String(m.id).replace(/^models\//, '')).filter(id => /^gemini-[\d.]+-flash$/.test(id)).sort((a, b) => parseFloat(b.slice(7)) - parseFloat(a.slice(7)));
+    if (ids[0] && ids[0] !== geminiModel) { geminiModel = ids[0]; return true }
+  } catch (e) {}
+  return false;
+}
 function provider(vision, noGoogle) {
   // With a free Gemini key, Gemini reads screenshots and writes Hebrew far better than the free Groq models: it goes first, Groq is the backup.
   if (GEMINI && !noGoogle) return GOOGLE();
@@ -63,6 +73,7 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
   if (!r.ok) console.error('llm', p.name, p.model, r.status, text.slice(0, 300));
   // JSON mode fails when the answer is cut off: try once more without it (the parser handles plain text).
   if (!r.ok && retry && json && /json_validate_failed/.test(text)) return llm(messages, { maxTokens, vision, effort: 'low', json: false, retry: false, model: p.name === 'groq' ? p.model : '', noGoogle });
+  if (!r.ok && retry && p.name === 'google' && /not found|not_found|is not supported|deprecat/i.test(text) && !process.env.GEMINI_MODEL && await refreshGemini()) return llm(messages, { maxTokens, vision, effort, json, retry: false, noGoogle });
   if (!r.ok && p.name === 'google' && GROQ) return llm(messages, { maxTokens: vision ? 1000 : maxTokens, vision, effort, json, retry, noGoogle: true });
   if (!r.ok && retry && vision && p.name === 'groq' && /model_not_found|does not exist|decommission/i.test(text) && !process.env.GROQ_VISION_MODEL && await refreshVisionModel())
     return llm(messages, { maxTokens, vision, effort, json, retry: false });
