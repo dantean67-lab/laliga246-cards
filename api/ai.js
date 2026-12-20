@@ -290,7 +290,7 @@ async function make({ text, images, webOn }) {
   const ph = list.find(m => m.kind === 'photo');
   if ((out.photo === null || out.photo === undefined) && ph) out.photo = Number.isInteger(ph.i) ? ph.i : list.indexOf(ph);
   if (!Array.isArray(out.titles)) out.titles = [];
-  out.titles = out.titles.map(fixHe);
+  out.titles = out.titles.map(fixHe).filter(x => x && !/\d/.test(x));
   if (Array.isArray(out.rows)) out.rows.forEach(r => { if (r) { r.home = fixHe(r.home); r.away = fixHe(r.away) } });
   if (out.title) out.title = fixHe(out.title);
   if (out.news) { if (out.news.title) out.news.title = fixHe(out.news.title); if (out.news.sub) out.news.sub = fixHe(out.news.sub) }
