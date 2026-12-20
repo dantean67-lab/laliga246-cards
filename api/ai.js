@@ -258,7 +258,7 @@ function alignHeader(out, list) {
 function fixPost(p) {
   let t = String(p || '').replace(/📅/g, '🗓️').replace(/【[^】]*】/g, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
   if (!t) return t;
-  t = fixHe(t);
+  t = fixHe(t).replace(/(^|[\s(🕒⏱️])(\d{1,3}(?:\+\d{1,2})?)['′](?![א-ת])/gm, (m, a, n) => `${a}בדקה ${n}`);
   t = t.replace(/\*([^*\n]+?)\s*🤔\s*\*/g, '*$1* 🤔');
   t = t.replace(/📲[^\n]*\n(?=\s*https:\/\/whatsapp\.com\/channel)/, '📲 להצטרפות לערוץ 👇\n');
   if (!t.includes(LINK)) t = t.replace(/\n*📲[^\n]*\n?\s*$/, '') + `\n\n📲 להצטרפות לערוץ 👇\n${LINK}`;
@@ -283,13 +283,30 @@ function parse(text) {
   return null;
 }
 
+// When the reader's answer was cut off, keep the image entries that are complete.
+function salvage(text) {
+  const t = String(text || ''), a = t.indexOf('['), out = [];
+  if (a < 0) return null;
+  let depth = 0, start = -1, str = false, esc = false;
+  for (let i = a + 1; i < t.length; i++) {
+    const c = t[i];
+    if (str) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') str = false; continue }
+    if (c === '"') { str = true; continue }
+    if (c === '{') { if (depth === 0) start = i; depth++ }
+    else if (c === '}') { depth--; if (depth === 0 && start >= 0) { try { out.push(JSON.parse(t.slice(start, i + 1))) } catch (e) {} start = -1 } }
+    else if (c === ']' && depth === 0) break;
+  }
+  return out.length ? { images: out } : null;
+}
+
 // Step 1 for screenshots: copy what is on the screen, nothing more.
 async function readImages(images) {
-  const content = [{ type: 'text', text: READ }];
+  const content = [{ type: 'text', text: `${READ}\nThere ${images.length === 1 ? 'is exactly 1 image' : `are exactly ${images.length} images`}: return exactly ${images.length} entr${images.length === 1 ? 'y' : 'ies'}, then stop.` }];
   images.forEach(url => content.push({ type: 'image_url', image_url: { url } }));
-  const r = await llm([{ role: 'user', content }], { maxTokens: 2500, vision: true });
+  // Free Groq reader: at most 1000 output tokens per minute, and a request asking for more is refused outright.
+  const r = await llm([{ role: 'user', content }], { maxTokens: GEMINI ? 2500 : 1000, vision: true });
   if (!r.ok) return { err: r.err || 'ai' };
-  const d = parse(r.text);
+  const d = parse(r.text) || salvage(r.text);
   const seenKeys = new Set();
   const list = (Array.isArray(d?.images) ? d.images : []).filter(m => { const k = JSON.stringify([m.lines, m.pitch, m.header]); if (seenKeys.has(k)) return false; seenKeys.add(k); return true }).slice(0, images.length);
   if (!list.length && r.text.trim()) return { list: [{ i: 0, kind: 'screenshot', screen: '', lines: r.text.split('\n'), pitch: [] }] };
@@ -298,7 +315,7 @@ async function readImages(images) {
 const asText = list => list.map((m, k) => {
   const h = m.header || {}, i = Number.isInteger(m.i) ? m.i : k;
   const head = (h.right_team || h.left_team) ? `match header: right (home) = ${h.right_team} ${h.right_score ?? ''} | left (away) = ${h.left_team} ${h.left_score ?? ''} | status: ${h.status || ''}\n` : '';
-  const pitch = Array.isArray(m.pitch) && m.pitch.length ? `pitch rows (goalkeeper first, each row left to right):\n${m.pitch.map(r => (Array.isArray(r) ? r : [r]).join(' / ')).join('\n')}\n` : '';
+  const pitch = Array.isArray(m.pitch) && m.pitch.length ? `pitch rows (goalkeeper first, each row left to right):\n${m.pitch.map(r => (Array.isArray(r) ? r : [r]).flatMap(x => String(x).split('|')).map(x => x.trim()).filter(Boolean).join(' / ')).join('\n')}\n` : '';
   const lines = (Array.isArray(m.lines) ? m.lines : []).map(String).filter(Boolean).join('\n');
   const ev = (Array.isArray(m.events) ? m.events : []).filter(e => e && e.player);
   const evs = ev.length ? `events (column right = home team, left = away team):\n${ev.map(e => `${e.minute || ''}' | ${e.player} | ${e.second_line || ''} | ${e.column === 'left' ? 'away' : e.column === 'right' ? 'home' : '?'} | ${e.icon || ''}`).join('\n')}\n` : '';
@@ -339,8 +356,9 @@ async function make({ text, images, webOn }) {
   out.post = homeFirst(fixPost(out.post || ''), out);
   if (out.kind === 'news' || !out.kind) { out.kind = 'news'; out.news = { ...(out.news || {}), post: out.post } }
   out.transcript = list.filter(m => m.kind !== 'photo').map(m => [m.header?.right_team && `${m.header.right_team} ${m.header.right_score ?? ''} – ${m.header.left_score ?? ''} ${m.header.left_team}`, ...(m.lines || [])].filter(Boolean).join('\n')).join('\n');
-  const ph = list.find(m => m.kind === 'photo');
-  if ((out.photo === null || out.photo === undefined) && ph) out.photo = Number.isInteger(ph.i) ? ph.i : list.indexOf(ph);
+  const ph = list.find(m => m.kind === 'photo'), idx = m => Number.isInteger(m.i) ? m.i : list.indexOf(m);
+  if (Number.isInteger(out.photo) && !list.some(m => m.kind === 'photo' && idx(m) === out.photo)) out.photo = null;
+  if ((out.photo === null || out.photo === undefined) && ph) out.photo = idx(ph);
   if (!Array.isArray(out.titles)) out.titles = [];
   out.titles = out.titles.map(fixHe).filter(x => x && !/\d/.test(x));
   if (Array.isArray(out.rows)) out.rows.forEach(r => { if (r) { r.home = fixHe(r.home); r.away = fixHe(r.away) } });
