@@ -87,15 +87,15 @@ const STYLE = `You write for "לה ליגה 24/6", a Hebrew WhatsApp channel abo
 Hebrew style rules (follow every one):
 - Simple, short, lively Hebrew. Neutral tone, never a fan of any club.
 - Club names in full and spelled exactly so: ברצלונה, ריאל מדריד, אתלטיקו מדריד, אתלטיק בילבאו, ריאל סוסיאדד, ריאל בטיס, סביליה, ולנסיה, ויאריאל, סלטה ויגו, אספניול, חירונה, אוסאסונה, מיורקה, ראיו וייקאנו, אלאבס, חטאפה, לבאנטה, אלצ'ה, ריאל אוביידו, מאלגה, ריאל סרגוסה, לגאנס, אלמריה, גרנדה, קאדיס, לאס פלמאס, ריאל ויאדוליד, ספורטינג חיחון, דפורטיבו לה קורוניה, רסינג סנטנדר.
-- Agreed player spellings: למין ימאל, רפיניה, לבנדובסקי, פדרי, גאבי, פרנקי דה יונג, פאו קובארסי, פרמין לופס, פראן טורס, דני אולמו, ז'ול קונדה, אלחנדרו באלדה, ז'ואאו קנסלו, מרקוס רשפורד, חואן גרסיה, פליק, קיליאן אמבפה, ויניסיוס, ג'וד בלינגהאם, פדה ואלוורדה, ארדה גולר, רודריגו, אנטוניו רודיגר, טיבו קורטואה, ז'וליאן אלברס, גריזמן, סימאונה, גרימלדו, קאנג־אין לי, דויד האנצקו, מרקוס יורנטה, קוטי רומרו, קוקורייה, מארק רוקה, קרלוס אספי.
+- Agreed player spellings: למין ימאל, רפיניה, לבנדובסקי, פדרי, גאבי, פרנקי דה יונג, פאו קובארסי, פרמין לופס, פראן טורס, דני אולמו, ז'ול קונדה, אלחנדרו באלדה, ז'ואאו קנסלו, מרקוס רשפורד, חואן גרסיה, פליק, קיליאן אמבפה, ויניסיוס, ג'וד בלינגהאם, פדה ואלוורדה, ארדה גולר, רודריגו, אנטוניו רודיגר, טיבו קורטואה, ז'וליאן אלברס, גריזמן, סימאונה, גרימלדו, קאנג־אין לי, דויד האנצקו, מרקוס יורנטה, קוטי רומרו, ג'ונתן דייוויד, קוקורייה, מארק רוקה, קרלוס אספי.
 - Natural Israeli sports Hebrew. For missing players say "בחוץ", "לא ישחקו", "נעדרים" (never "תיפטר"). For a goal: "כובש", "מבקיע", "בישול של".
 - Minutes in words: "בדקה 15", never 15'. Two goals = "צמד" (never x2), three = "שלושער".
-- Scores: "ברצלונה 2 – 1 ריאל מדריד" (team, its goals, en dash, other goals, other team). Never 2:1. Never put a bare score like 2–0 inside a sentence or a headline: a score appears only as that full score line. Say a win in words: *ניצחון לאתלטיקו מדריד בוויגו*.
+- Scores: "ברצלונה 2 – 1 ריאל מדריד" (team, its goals, en dash, other goals, other team). Never 2:1. The score line ALWAYS puts the HOME team first (סלטה ויגו 0 – 2 אתלטיקו מדריד when Celta played at home). Never put a bare score like 2–0 inside a sentence or a headline: a score appears only as that full score line. Say a win in words: *ניצחון לאתלטיקו מדריד בוויגו*.
 - A club is feminine in Hebrew: ברצלונה ניצחה, אתלטיקו מדריד מנצחת, ריאל מדריד הפסידה, סביליה חוזרת (never ניצח / מנצח / הפסיד for a club).
 - Never use the 📅 emoji. Use ⏰ or 🗓️ for times. Times are Israel time.
 - Quotes are paraphrased without quote marks.
 - "ה־VAR" with a maqaf and no space.
-- NEVER invent facts, numbers, minutes, records or names. Use only the facts you were given. Anything not official is written with "לפי הדיווחים".
+- NEVER invent facts, numbers, minutes, records or names. Never mention a streak, a record or a run of results unless a fact you were given states it for this season and is dated in the last 3 days. Use only the facts you were given. Anything not official is written with "לפי הדיווחים".
 - A post: first line is an emoji and a *bold* headline. Then 2-5 short paragraphs, each starting with an emoji, separated by blank lines. WhatsApp bold is *text*. An asterisk is never glued to a Hebrew prefix letter (write *לברצלונה* or ל־ברצלונה without bold, never ל*ברצלונה*).
 - Write only what matters to fans. Never mention app details: clock times of the phone, countdowns, "net playing time", tab names, the round number unless relevant.
 - The post ALWAYS ends with: a blank line, a bold question to the followers ending with " 🤔", a blank line, "📲 להצטרפות לערוץ 👇", a new line, ${LINK}`;
@@ -162,6 +162,8 @@ const GLOSSARY = `How to read 365Scores screens (Hebrew app):
 - "הרכבים" with players on a pitch = the starting eleven. "הרכב משוער" = a PREDICTED lineup, not the official one: say so in the post ("ההרכב המשוער") and in "doubts". "ספסל" = bench.
 - A minute in the header (23', 45+2') = live match. "סיום" / "הסתיים" / "FT" = the match is over. A clock time (22:00) or a countdown (8:25:02) = not started yet.
 - Goal events show a ball icon with a minute and the scorer; the newest goal has the highest minute. The smaller grey name right under a scorer is the player who gave the assist: use it in the post ("אחרי בישול של ..."). "פנדל" = penalty, "שער עצמי" = own goal, "בישול" = assist.
+- "המשחק הבא" lists each team's NEXT match: a date like 3.1 (= 3 January, never a score) and a kick-off time. It is not a result: leave it out of a post about a finished match.
+- Club names are often misread by OCR: "אתלטיק מדריד" is always אתלטיקו מדריד (there is no club by that name); always write clubs exactly as in the channel's list.
 - "הופעות", "שערים", "בישולים" are season stats. "הסטט' נלקחו מהלה ליגה" is only a footnote about where stats come from: ignore it.`;
 
 const SCHEMA = `Return ONLY a JSON object of this shape:
@@ -199,7 +201,7 @@ const CLUBS = ['ברצלונה','ריאל מדריד','אתלטיקו מדריד
 const FEM = { 'ניצח': 'ניצחה', 'מנצח': 'מנצחת', 'הפסיד': 'הפסידה', 'מפסיד': 'מפסידה', 'חוזר': 'חוזרת', 'ממשיך': 'ממשיכה', 'נשאר': 'נשארת', 'מוביל': 'מובילה', 'סוגר': 'סוגרת', 'עלה': 'עלתה', 'ירד': 'ירדה', 'השווה': 'השוותה' };
 const CLUB_RE = new RegExp(`(${CLUBS.map(c => c.replace(/[.*+?^${}()|[\]\\']/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')}) (${Object.keys(FEM).join('|')})(?=[\\s.,!?:*]|$)`, 'g');
 function fixHe(t) {
-  return String(t || '')
+  return String(t || '').replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד')
     .replace(CLUB_RE, (m, club, verb) => `${club} ${FEM[verb]}`)
     .replace(/(ניצחה|מנצחת|ניצח|מנצח|ניצחון)(\s+)(\d+)\s*[–-]\s*(\d+)/g, (m, w, sp, a, b) => Number(a) < Number(b) ? `${w}${sp}${b}–${a}` : m);
 }
@@ -281,6 +283,8 @@ async function make({ text, images, webOn }) {
   if ((out.photo === null || out.photo === undefined) && ph) out.photo = Number.isInteger(ph.i) ? ph.i : list.indexOf(ph);
   if (!Array.isArray(out.titles)) out.titles = [];
   out.titles = out.titles.map(fixHe);
+  for (const k of ['home', 'away']) if (out[k]) out[k] = fixHe(out[k]);
+  if (Array.isArray(out.rows)) out.rows.forEach(r => { if (r) { r.home = fixHe(r.home); r.away = fixHe(r.away) } });
   if (out.title) out.title = fixHe(out.title);
   if (out.news) { if (out.news.title) out.news.title = fixHe(out.news.title); if (out.news.sub) out.news.sub = fixHe(out.news.sub) }
   if (!Array.isArray(out.doubts)) out.doubts = [];

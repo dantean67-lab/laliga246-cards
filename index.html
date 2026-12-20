@@ -1395,7 +1395,9 @@ function applyNews(N) {
   aiPost = N.post || '';
 }
 async function shrink(file, max = 1600) {
-  const im = await decode(file), k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+  // Tall phone screenshots keep their width (up to 1200px) so the AI can read small text.
+  const im = await decode(file), W = im.naturalWidth, H = im.naturalHeight;
+  const k = H > W * 1.4 ? Math.min(1, 1200 / W, 2800 / H) : Math.min(1, max / Math.max(W, H));
   const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
   c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', .82);
