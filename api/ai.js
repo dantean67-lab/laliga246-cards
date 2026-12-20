@@ -253,6 +253,24 @@ function homeFirst(t, o) {
     return line;
   }).join('\n');
 }
+// Players the channel writes about most, in the channel's spelling. A name the reader garbled slightly is repaired to these.
+const ROSTER = ['ז\'ואן גרסיה','קונדה','קובארסי','אריק גרסיה','ג\'רארד מרטין','באלדה','פדרי','דה יונג','גאבי','אולמו','פרמין','ימאל','רפיניה','ראפיניה','לבנדובסקי','ראשפורד','קנסלו','גורדון','רודרי','אדיימי','בארדגי','אספרט','כריסטנסן','פראן טורס','קסאדו','שצ\'סני',
+  'קורטואה','קונאטה','קוקורייה','בלינגהאם','ואלוורדה','אמבפה','ויניסיוס','צ\'ואמני','קמאבינגה','גולר','אנדריק','ברהים','אספי','דיומנדה','הויסן','אסנסיו','רודריגו','רודיגר','קרבחאל','מנדי','אלאבה','טרנט','לונין',
+  'אובלאק','יורנטה','רומרו','האנצקו','גרימלדו','ג\'וליאנו','קרדוזו','קוקה','בארייוס','ארנאו אורטיס','דייוויד','אלברס','באנה','סורלות\'','לוקמן','גלאגר','לה נורמן','חימנס','מולינה',
+  'אויארסבאל','ברנגר','סנסט','ויליאמס','גוריס','איסי פאלאסון','דה פרוטוס','אוסקארסון','מוריקי','מיקאוטדזה','ז\'ראר מורנו','פרפאן','אספס','בוריה איגלסיאס','אורוס','בודימיר','מאיורל','ארמבורו'];
+function fixName(n) {
+  const t = String(n || '').trim(); if (!t || ROSTER.includes(t)) return t;
+  const parts = t.split(' '), last = parts[parts.length - 1];
+  let best = '', bs = 0;
+  for (const c of ROSTER) {
+    const cl = c.split(' ').pop();
+    // Whole name against a whole roster name, or the surname alone (then the first name stays as written).
+    const tries = [[t, c, c], [last, cl, parts.slice(0, -1).concat(cl).join(' ')]];
+    for (const [a, b, res] of tries) { const v = Math.abs(a.length - b.length) <= 2 ? sim(a, b) : 0; if (v > bs) { bs = v; best = res } }
+  }
+  return bs >= 0.7 ? best : t;
+}
+
 // Similarity of two Hebrew names (0..1), to match the model's teams to the header the reader saw.
 function sim(a, b) {
   const A = String(a || '').replace(/[^א-ת]/g, ''), B = String(b || '').replace(/[^א-ת]/g, '');
@@ -375,6 +393,12 @@ async function make({ text, images, webOn }) {
   if (!out) return { err: 'parse' };
   for (const k of ['home', 'away']) if (out[k]) out[k] = fullClub(out[k]);
   if (Array.isArray(out.rows)) out.rows.forEach(r => { if (r) { r.home = fullClub(r.home); r.away = fullClub(r.away) } });
+  const fixed = {};
+  const fixN = n => { const r = fixName(n); if (r && r !== n) fixed[n] = r; return r };
+  for (const L of [out.lineup, out.lineup2]) if (L && Array.isArray(L.rows)) L.rows.forEach(r => Array.isArray(r) && r.forEach(p => { if (p && p.name) p.name = fixN(fixHe(p.name)) }));
+  if (out.scorers) for (const k of ['home', 'away']) if (Array.isArray(out.scorers[k])) out.scorers[k] = out.scorers[k].map(x => { const [nm, ...rest] = String(x).split(','); return [fixN(fixHe(nm.trim())), ...rest].join(',') });
+  if (out.goal && out.goal.scorer) out.goal.scorer = fixN(fixHe(out.goal.scorer));
+  if (out.post) for (const [a, b] of Object.entries(fixed)) out.post = out.post.split(a).join(b);
   if (alignHeader(out, list) && out.post) {
     const facts = { competition_text: list.map(m => (m.lines || []).slice(0, 4).join(' ')).join(' '), home: out.home, away: out.away, home_goals: out.hs, away_goals: out.as, home_scorers: out.scorers?.home || [], away_scorers: out.scorers?.away || [], newest_goal: out.kind === 'goal' ? out.goal : null };
     const fx = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: `The draft post below has the wrong teams or score. Rewrite it so it matches these facts EXACTLY (home team first in the score line, goals in time order). If competition_text shows a competition other than La Liga (גביע המלך, ליגת האלופות...), name it. Keep its style. Also write a short card title and three headline ideas without numbers. Return ONLY JSON: {"post": "...", "title": "...", "titles": ["", "", ""]}\nFacts: ${JSON.stringify(facts)}\n\nDraft:\n${out.post}` }], { maxTokens: 2000, json: true });
