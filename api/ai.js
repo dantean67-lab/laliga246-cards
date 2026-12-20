@@ -201,7 +201,7 @@ const CLUBS = ['ברצלונה','ריאל מדריד','אתלטיקו מדריד
 const FEM = { 'ניצח': 'ניצחה', 'מנצח': 'מנצחת', 'הפסיד': 'הפסידה', 'מפסיד': 'מפסידה', 'חוזר': 'חוזרת', 'ממשיך': 'ממשיכה', 'נשאר': 'נשארת', 'מוביל': 'מובילה', 'סוגר': 'סוגרת', 'עלה': 'עלתה', 'ירד': 'ירדה', 'השווה': 'השוותה' };
 const CLUB_RE = new RegExp(`(${CLUBS.map(c => c.replace(/[.*+?^${}()|[\]\\']/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')}) (${Object.keys(FEM).join('|')})(?=[\\s.,!?:*]|$)`, 'g');
 function fixHe(t) {
-  return String(t || '').replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד')
+  return String(t || '').replace(/אתלטיק מדריד/g, 'אתלטיקו מדריד').replace(/(רייסינג|ראסינג)(?! סנטנדר)/g, 'רסינג סנטנדר')
     .replace(CLUB_RE, (m, club, verb) => `${club} ${FEM[verb]}`)
     .replace(/(ניצחה|מנצחת|ניצח|מנצח|ניצחון)(\s+)(\d+)\s*[–-]\s*(\d+)/g, (m, w, sp, a, b) => Number(a) < Number(b) ? `${w}${sp}${b}–${a}` : m);
 }
@@ -299,18 +299,53 @@ async function make({ text, images, webOn }) {
   return { out };
 }
 
+// English club name -> the channel's Hebrew spelling (results headlines are built from this, not written by the model).
+const CLUB_HE = {
+  'barcelona': 'ברצלונה', 'real madrid': 'ריאל מדריד', 'atletico madrid': 'אתלטיקו מדריד', 'atletico': 'אתלטיקו מדריד',
+  'athletic club': 'אתלטיק בילבאו', 'athletic bilbao': 'אתלטיק בילבאו', 'athletic': 'אתלטיק בילבאו', 'real sociedad': 'ריאל סוסיאדד',
+  'real betis': 'ריאל בטיס', 'betis': 'ריאל בטיס', 'sevilla': 'סביליה', 'valencia': 'ולנסיה', 'villarreal': 'ויאריאל',
+  'celta vigo': 'סלטה ויגו', 'celta': 'סלטה ויגו', 'espanyol': 'אספניול', 'girona': 'חירונה', 'osasuna': 'אוסאסונה',
+  'mallorca': 'מיורקה', 'rayo vallecano': 'ראיו וייקאנו', 'rayo': 'ראיו וייקאנו', 'alaves': 'אלאבס', 'deportivo alaves': 'אלאבס',
+  'getafe': 'חטאפה', 'levante': 'לבאנטה', 'elche': "אלצ'ה", 'real oviedo': 'ריאל אוביידו', 'oviedo': 'ריאל אוביידו',
+  'malaga': 'מאלגה', 'racing santander': 'רסינג סנטנדר', 'racing': 'רסינג סנטנדר', 'deportivo la coruna': 'דפורטיבו לה קורוניה',
+  'deportivo': 'דפורטיבו לה קורוניה', 'real zaragoza': 'ריאל סרגוסה', 'zaragoza': 'ריאל סרגוסה', 'leganes': 'לגאנס',
+  'almeria': 'אלמריה', 'granada': 'גרנדה', 'cadiz': 'קאדיס', 'las palmas': 'לאס פלמאס', 'real valladolid': 'ריאל ויאדוליד',
+  'valladolid': 'ריאל ויאדוליד', 'sporting gijon': 'ספורטינג חיחון',
+};
+const clubHe = n => {
+  const k = String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ')
+    .replace(/\b(fc|cf|rcd|rc|ud|cd|sd|sad|club de futbol|de futbol)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  if (CLUB_HE[k]) return CLUB_HE[k];
+  // Otherwise the longest known name inside it ("rc celta de vigo" -> celta, "ca osasuna" -> osasuna).
+  const hit = Object.keys(CLUB_HE).filter(c => (' ' + k + ' ').includes(' ' + c + ' ')).sort((x, y) => y.length - x.length)[0];
+  return hit ? CLUB_HE[hit] : '';
+};
+
 async function whatsnew(model = SEARCH_MODEL) {
+  // Step 1: the search model finds the news and reports it in English (it writes poor Hebrew).
   const w = await web(`Today is ${today()}. You are the news desk of a Hebrew WhatsApp channel about La Liga and Spanish clubs in Europe.
-Search the web for the most important news of the LAST 24 HOURS: match results and goals, injuries and missing players, official transfers and strong transfer reports, coach news, awards, upcoming matches today. Cover La Liga broadly, not only Barcelona and Real Madrid. Prefer laliga.com, club sites, Marca, AS, Mundo Deportivo, Sport, ESPN, The Athletic, Fabrizio Romano.
-Return ONLY JSON: {"items": [{"headline_he": "short simple Hebrew headline", "facts": "2-4 English sentences with the exact facts from the source", "official": true or false, "date": "YYYY-MM-DD", "source": "site domain", "url": "link"}]}
-Up to 7 items, most important first. Prefer the last 24 hours; skip anything older than 48 hours. Never invent anything: every fact must appear in the source you link.
-"headline_he" is short, correct, simple Hebrew that follows the channel's spellings.`, 4000, model, true, { sys: STYLE });
+Search the web for the most important news of the LAST 24 HOURS. First every La Liga match that ended in the last 24 hours (one item per match, with the final score), then: injuries and missing players, official transfers and strong transfer reports, coach news, awards, matches still to come today. Cover all of La Liga, not only Barcelona and Real Madrid. Prefer laliga.com, club sites, Marca, AS, Mundo Deportivo, Sport, ESPN, The Athletic, Fabrizio Romano.
+Return ONLY JSON: {"items": [{"type": "result" | "news", "match": {"home": "home club in English", "away": "away club in English", "home_goals": 0, "away_goals": 0} or null, "facts": "2-4 English sentences with the exact facts from the source (scorers with minutes for a result)", "official": true or false, "date": "YYYY-MM-DD, the day it HAPPENED", "source": "site domain", "url": "link"}]}
+Up to 10 items, most important first. Skip anything older than 48 hours. Never invent anything: every fact must appear in the source you link. Use full English club names.`, 4000, model, true, { ms: 38000 });
   if (!w.ok) return { err: w.err || 'ai' };
   const d = parse(w.text);
-  const items = (Array.isArray(d?.items) ? d.items : []).filter(x => x && x.headline_he && x.facts).slice(0, 7);
-  if (!items.length) return { err: 'empty' };
   const old = Date.now() - 3 * 864e5;
-  return { out: { items: items.filter(x => !x.date || isNaN(Date.parse(x.date)) || Date.parse(x.date) >= old) } };
+  const items = (Array.isArray(d?.items) ? d.items : []).filter(x => x && x.facts && (!x.date || isNaN(Date.parse(x.date)) || Date.parse(x.date) >= old)).slice(0, 10);
+  if (!items.length) return { err: 'empty' };
+  // Step 2: results get a fixed headline in the channel's spelling, home team first.
+  items.forEach(x => {
+    const m = x.match, h = m && clubHe(m.home), a = m && clubHe(m.away);
+    if (h && a && Number.isFinite(+m.home_goals) && Number.isFinite(+m.away_goals) && m.home_goals !== null && m.away_goals !== null) x.headline_he = `${h} ${+m.home_goals} – ${+m.away_goals} ${a}`;
+  });
+  // Step 3: the writing model writes the other headlines in good Hebrew.
+  const need = items.map((x, i) => x.headline_he ? null : { i, facts: x.facts, official: x.official !== false }).filter(Boolean);
+  if (need.length) {
+    const r = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: `Write a short Hebrew headline (up to 60 characters) for each news item. Simple, correct Hebrew in the channel's spellings; full club names; names of people in their usual Hebrew spelling (Manuel Pellegrini = מנואל פלגריני). Never add facts. Items that are not official start with "לפי הדיווחים: ". Return ONLY JSON: {"h": [{"i": 0, "he": "..."}]}\n\n${JSON.stringify(need)}` }], { maxTokens: 1500, json: true });
+    const hd = r.ok ? parse(r.text) : null;
+    (Array.isArray(hd?.h) ? hd.h : []).forEach(o => { if (items[o.i] && o.he) items[o.i].headline_he = o.he });
+  }
+  const out = items.filter(x => x.headline_he).map(x => ({ ...x, headline_he: fixHe(x.headline_he) }));
+  return out.length ? { out: { items: out } } : { err: 'empty' };
 }
 
 async function check(text) {
@@ -321,6 +356,12 @@ Check at most 8 claims, most important first. "unclear" when you cannot find a r
   const d = parse(w.text);
   if (!Array.isArray(d?.claims)) return { err: 'parse' };
   return { out: { claims: d.claims.slice(0, 8) } };
+}
+
+async function rewrite(text) {
+  const r = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: `Rewrite the draft post below for the channel, following the admin's request. Use only its facts plus anything the admin adds. Keep scores, names and minutes exactly. Return ONLY JSON: {"post": "the full post"}\n\n---\n${text}` }], { maxTokens: 3000, json: true });
+  const d = r.ok ? parse(r.text) : null;
+  return d?.post ? { out: { post: fixPost(d.post) } } : { err: r.err || 'parse' };
 }
 
 // Health checks for the team: GET /api/ai?code=<team code> [&vision=1 | &search=1 | &models=1]
@@ -343,6 +384,8 @@ export async function GET(request) {
     const res = await make({ text: u.searchParams.get('textonly'), images: [], webOn: !!u.searchParams.get('web') });
     return json({ ms: Date.now() - t0, ...res });
   }
+  if (u.searchParams.get('rewrite')) return json({ ms: Date.now() - t0, ...(await rewrite(u.searchParams.get('rewrite'))) });
+  if (u.searchParams.get('check')) return json({ ms: Date.now() - t0, ...(await check(u.searchParams.get('check'))) });
   if (u.searchParams.get('news')) { const res = await whatsnew(u.searchParams.get('m') === '120' ? 'openai/gpt-oss-120b' : SEARCH_MODEL); return json({ ms: Date.now() - t0, ...res }) }
   if (u.searchParams.get('search')) {
     const r = await web(`Today is ${today()}. Search the web: what is the next match of FC Barcelona and when does it start (Israel time)? Answer in one short Hebrew sentence with the source site.`, 1500);
@@ -373,9 +416,7 @@ export async function POST(request) {
     else if (task === 'check') { if (!text.trim()) return json({ error: 'empty' }, 400); res = await check(text) }
     else if (task === 'post') {
       if (!text.trim()) return json({ error: 'empty' }, 400);
-      const r = await llm([{ role: 'system', content: STYLE }, { role: 'user', content: `Rewrite the draft post below for the channel, following the admin's request. Use only its facts plus anything the admin adds. Keep scores, names and minutes exactly. Return ONLY JSON: {"post": "the full post"}\n\n---\n${text}` }], { maxTokens: 3000, json: true });
-      const d = r.ok ? parse(r.text) : null;
-      res = d?.post ? { out: { post: fixPost(d.post) } } : { err: r.err || 'parse' };
+      res = await rewrite(text);
     } else return json({ error: 'bad task' }, 400);
   } catch (e) { console.error('ai', task, e); return json({ error: 'ai' }, 502) }
   if (res.err) { console.error('ai', task, res.err); return json({ error: res.err }, res.err === 'unreadable' ? 422 : res.err === 'empty' ? 404 : 502) }
