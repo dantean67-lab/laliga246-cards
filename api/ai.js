@@ -73,9 +73,9 @@ async function post429(url, init, maxWait = 8, limit = 25000) {
   }
   return r;
 }
-async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low', json = false, retry = true, model = '', noGoogle = false, gTry = 0 } = {}) {
+async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low', json = false, retry = true, model = '', noGoogle = false, gTry = 0, gAlt = '' } = {}) {
   if (GEMINI && !noGoogle && !geminiModel) await pickGemini();
-  const p = provider(vision, noGoogle); if (model && p.name === 'groq') p.model = model;
+  const p = provider(vision, noGoogle); if (gAlt && p.name === 'google') p.model = gAlt; if (model && p.name === 'groq') p.model = model;
   const key = p.name === 'groq' ? GROQ : p.name === 'google' ? GEMINI : await getVercelOidcToken();
   const extra = p.name === 'gateway' ? { reasoning: { effort } } : /gpt-oss/.test(p.model) || p.name === 'google' ? { reasoning_effort: effort } : {};
   if (json && p.name === 'groq' && /gpt-oss/.test(p.model)) extra.response_format = { type: 'json_object' };
@@ -90,6 +90,11 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
   // JSON mode fails when the answer is cut off: try once more without it (the parser handles plain text).
   if (!r.ok && retry && json && /json_validate_failed/.test(text)) return llm(messages, { maxTokens, vision, effort: 'low', json: false, retry: false, model: p.name === 'groq' ? p.model : '', noGoogle });
   if (!r.ok && p.name === 'google' && GONE.test(text) && gTry < 3 && await pickGemini()) return llm(messages, { maxTokens, vision, effort, json, retry, noGoogle, gTry: gTry + 1 });
+  // A model that is overloaded right now (503 "high demand"): try the next Gemini model for this call, keep ours for later calls.
+  if (!r.ok && p.name === 'google' && (r.status === 503 || /high demand|overloaded|UNAVAILABLE/.test(text)) && gTry < 2) {
+    const ls = await geminiList(), alt = ls.slice(ls.indexOf(p.model) + 1).find(id => !gBad.has(id));
+    if (alt) return llm(messages, { maxTokens, vision, effort, json, retry, noGoogle, gTry: gTry + 1, gAlt: alt });
+  }
   if (!r.ok && p.name === 'google' && GROQ) return llm(messages, { maxTokens: vision ? 1000 : maxTokens, vision, effort, json, retry, noGoogle: true });
   if (!r.ok && retry && vision && p.name === 'groq' && /model_not_found|does not exist|decommission/i.test(text) && !process.env.GROQ_VISION_MODEL && await refreshVisionModel())
     return llm(messages, { maxTokens, vision, effort, json, retry: false });
