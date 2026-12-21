@@ -27,7 +27,7 @@ async function refreshVisionModel() {
 // Google retires model names and some are closed to new keys: unless GEMINI_MODEL is set, take the newest
 // "flash" model the key lists (then the "flash-lite" ones), and move on to the next one when Google refuses a model.
 let geminiModel = process.env.GEMINI_MODEL || '';
-let gList = null; const gBad = new Set();
+let gList = null, gCool = 0; const gBad = new Set();  // gCool: after Google failed, skip it for 2 minutes so the backup answers fast
 const GONE = /not.?found|no longer available|not supported|deprecat|retired|limit: 0\b|is not available/i;
 async function geminiList() {
   if (gList && gList.length) return gList;
@@ -50,7 +50,7 @@ async function pickGemini() {
 const GOOGLE = () => ({ name: 'google', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: geminiModel });
 function provider(vision, noGoogle) {
   // With a free Gemini key, Gemini reads screenshots and writes Hebrew far better than the free Groq models: it goes first, Groq is the backup.
-  if (GEMINI && !noGoogle) return GOOGLE();
+  if (GEMINI && !noGoogle && Date.now() > gCool) return GOOGLE();
   if (GROQ) return { name: 'groq', url: GROQ_URL, model: vision ? (process.env.GROQ_VISION_MODEL || visionModel) : TEXT_MODEL };
   if (GEMINI) return GOOGLE();
   return { name: 'gateway', url: 'https://ai-gateway.vercel.sh/v1/chat/completions', model: process.env.AI_MODEL || 'google/gemini-3-flash' };
@@ -83,7 +83,7 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
   const r = await post429(p.url, {
     method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     body: JSON.stringify({ model: p.model, temperature: vision ? 0 : 0.3, max_tokens: p.name === 'google' ? maxTokens + 2048 : maxTokens, ...extra, messages }),
-  }, vision ? 30 : 15, p.name === 'google' ? 30000 : 22000);
+  }, vision ? 30 : 15, p.name === 'google' ? (gTry ? 15000 : 30000) : 22000);
   const text = await r.text();
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   if (!r.ok) console.error('llm', p.name, p.model, r.status, text.slice(0, 300));
@@ -92,10 +92,11 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
   if (!r.ok && p.name === 'google' && GONE.test(text) && gTry < 3 && await pickGemini()) return llm(messages, { maxTokens, vision, effort, json, retry, noGoogle, gTry: gTry + 1 });
   // A model that is overloaded right now (503 "high demand"): try the next Gemini model for this call, keep ours for later calls.
   if (!r.ok && p.name === 'google' && (r.status === 503 || /high demand|overloaded|UNAVAILABLE/.test(text)) && gTry < 2) {
-    const ls = await geminiList(), alt = ls.slice(ls.indexOf(p.model) + 1).find(id => !gBad.has(id));
+    const ls = (await geminiList()).filter(id => !gBad.has(id) && id !== p.model);
+    const alt = gTry === 0 ? ls.find(id => /-lite$/.test(id)) || ls[0] : ls.find(id => !/-lite$/.test(id) && id !== geminiModel);
     if (alt) return llm(messages, { maxTokens, vision, effort, json, retry, noGoogle, gTry: gTry + 1, gAlt: alt });
   }
-  if (!r.ok && p.name === 'google' && GROQ) return llm(messages, { maxTokens: vision ? 1000 : maxTokens, vision, effort, json, retry, noGoogle: true });
+  if (!r.ok && p.name === 'google' && GROQ) { if (r.status >= 500 || r.status === 429) gCool = Date.now() + 120000; return llm(messages, { maxTokens: vision ? 1000 : maxTokens, vision, effort, json, retry, noGoogle: true }); }
   if (!r.ok && retry && vision && p.name === 'groq' && /model_not_found|does not exist|decommission/i.test(text) && !process.env.GROQ_VISION_MODEL && await refreshVisionModel())
     return llm(messages, { maxTokens, vision, effort, json, retry: false });
   if (!r.ok && retry && !vision && p.name === 'groq' && /busy|quota/.test(errOf(r, text)) && OTHER(p.model)) return llm(messages, { maxTokens, vision, effort, json, retry: false, model: OTHER(p.model) });
