@@ -24,17 +24,30 @@ async function refreshVisionModel() {
   } catch (e) {}
   return false;
 }
-let geminiModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-const GOOGLE = () => ({ name: 'google', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: geminiModel });
-// Google retires model names too: when ours is gone, take the newest "flash" model the key can use.
-async function refreshGemini() {
+// Google retires model names and some are closed to new keys: unless GEMINI_MODEL is set, take the newest
+// "flash" model the key lists (then the "flash-lite" ones), and move on to the next one when Google refuses a model.
+let geminiModel = process.env.GEMINI_MODEL || '';
+let gList = null; const gBad = new Set();
+const GONE = /not.?found|no longer available|not supported|deprecat|retired|limit: 0\b|is not available/i;
+async function geminiList() {
+  if (gList && gList.length) return gList;
   try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/models', { headers: { authorization: `Bearer ${GEMINI}` } });
-    const ids = ((await r.json()).data || []).map(m => String(m.id).replace(/^models\//, '')).filter(id => /^gemini-[\d.]+-flash$/.test(id)).sort((a, b) => parseFloat(b.slice(7)) - parseFloat(a.slice(7)));
-    if (ids[0] && ids[0] !== geminiModel) { geminiModel = ids[0]; return true }
-  } catch (e) {}
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/models', { headers: { authorization: `Bearer ${GEMINI}` }, signal: AbortSignal.timeout(8000) });
+    const ids = ((await r.json()).data || []).map(m => String(m.id).replace(/^models\//, ''));
+    const ver = id => parseFloat((id.match(/^gemini-([\d.]+)-/) || [])[1] || 0);
+    const by = re => ids.filter(id => re.test(id)).sort((a, b) => ver(b) - ver(a));
+    gList = [...by(/^gemini-[\d.]+-flash$/), ...by(/^gemini-[\d.]+-flash-lite$/)];
+  } catch (e) { gList = [] }
+  return gList;
+}
+async function pickGemini() {
+  if (process.env.GEMINI_MODEL) return false;
+  if (geminiModel) gBad.add(geminiModel);
+  const next = (await geminiList()).find(id => !gBad.has(id)) || (!gBad.has('gemini-3.5-flash-lite') && !gList.length ? 'gemini-3.5-flash-lite' : '');
+  if (next) { geminiModel = next; return true }
   return false;
 }
+const GOOGLE = () => ({ name: 'google', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: geminiModel });
 function provider(vision, noGoogle) {
   // With a free Gemini key, Gemini reads screenshots and writes Hebrew far better than the free Groq models: it goes first, Groq is the backup.
   if (GEMINI && !noGoogle) return GOOGLE();
@@ -49,16 +62,19 @@ const clean = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').repl
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Groq free tier: on 429 wait what it asks (up to 15s) and try once more.
-async function post429(url, init, maxWait = 8) {
-  let r = await fetch(url, init);
+async function post429(url, init, maxWait = 8, limit = 25000) {
+  const go = async () => { try { return await fetch(url, { ...init, signal: AbortSignal.timeout(limit) }) } catch (e) { return new Response(JSON.stringify({ error: { message: 'timeout: no answer in time' } }), { status: 504 }) } };
+  let r = await go();
   if (r.status === 429) {
     const t = await r.clone().text();
+    if (/limit: 0\b/.test(t)) return r;  // this model has no free quota at all: waiting won't help
     const sec = Number(r.headers.get('retry-after')) || Number((t.match(/try again in ([\d.]+)s/i) || [])[1]) || 6;
-    if (sec <= maxWait) { await sleep(sec * 1000 + 300); r = await fetch(url, init) }
+    if (sec <= maxWait) { await sleep(sec * 1000 + 300); r = await go() }
   }
   return r;
 }
-async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low', json = false, retry = true, model = '', noGoogle = false } = {}) {
+async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low', json = false, retry = true, model = '', noGoogle = false, gTry = 0 } = {}) {
+  if (GEMINI && !noGoogle && !geminiModel) await pickGemini();
   const p = provider(vision, noGoogle); if (model && p.name === 'groq') p.model = model;
   const key = p.name === 'groq' ? GROQ : p.name === 'google' ? GEMINI : await getVercelOidcToken();
   const extra = p.name === 'gateway' ? { reasoning: { effort } } : /gpt-oss/.test(p.model) || p.name === 'google' ? { reasoning_effort: effort } : {};
@@ -67,13 +83,13 @@ async function llm(messages, { maxTokens = 2500, vision = false, effort = 'low',
   const r = await post429(p.url, {
     method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     body: JSON.stringify({ model: p.model, temperature: vision ? 0 : 0.3, max_tokens: p.name === 'google' ? maxTokens + 2048 : maxTokens, ...extra, messages }),
-  }, vision ? 30 : 15);
+  }, vision ? 30 : 15, p.name === 'google' ? 30000 : 22000);
   const text = await r.text();
   let data = null; try { data = JSON.parse(text) } catch (e) {}
   if (!r.ok) console.error('llm', p.name, p.model, r.status, text.slice(0, 300));
   // JSON mode fails when the answer is cut off: try once more without it (the parser handles plain text).
   if (!r.ok && retry && json && /json_validate_failed/.test(text)) return llm(messages, { maxTokens, vision, effort: 'low', json: false, retry: false, model: p.name === 'groq' ? p.model : '', noGoogle });
-  if (!r.ok && retry && p.name === 'google' && /not found|not_found|is not supported|deprecat/i.test(text) && !process.env.GEMINI_MODEL && await refreshGemini()) return llm(messages, { maxTokens, vision, effort, json, retry: false, noGoogle });
+  if (!r.ok && p.name === 'google' && GONE.test(text) && gTry < 3 && await pickGemini()) return llm(messages, { maxTokens, vision, effort, json, retry, noGoogle, gTry: gTry + 1 });
   if (!r.ok && p.name === 'google' && GROQ) return llm(messages, { maxTokens: vision ? 1000 : maxTokens, vision, effort, json, retry, noGoogle: true });
   if (!r.ok && retry && vision && p.name === 'groq' && /model_not_found|does not exist|decommission/i.test(text) && !process.env.GROQ_VISION_MODEL && await refreshVisionModel())
     return llm(messages, { maxTokens, vision, effort, json, retry: false });
@@ -560,6 +576,7 @@ export async function GET(request) {
     const r = await web(`Today is ${today()}. Search the web: what is the next match of FC Barcelona and when does it start (Israel time)? Answer in one short Hebrew sentence with the source site.`, 1500);
     return json({ ms: Date.now() - t0, ok: r.ok, err: r.err, reply: r.text });
   }
+  if (u.searchParams.get('gmodels')) { if (GEMINI && !geminiModel) await pickGemini(); return json({ key: !!GEMINI, using: geminiModel, candidates: await geminiList(), refused: [...gBad] }) }
   if (GROQ && u.searchParams.get('models')) {
     const r = await fetch('https://api.groq.com/openai/v1/models', { headers: { authorization: `Bearer ${GROQ}` } });
     const d = await r.json().catch(() => ({}));
