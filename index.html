@@ -754,7 +754,7 @@ function drawFixtures() {
 /* ---------- line-ups on one pitch: home at the bottom, away on top (mirrored) ---------- */
 const FROWS = f => [1, ...String(f || '4-3-3').split('-').map(Number)];
 const SH = [[-12, -34], [-30, -28], [-46, -12], [-36, 2], [-26, -6], [-26, 34], [26, 34], [26, -6], [36, 2], [46, -12], [30, -28], [12, -34], [0, -26]];
-function shirt(cx, cy, k, num, sc) {
+function shirt(cx, cy, k, num, sc, ny = 7) {
   x.save(); x.translate(cx, cy); x.scale(sc, sc);
   const path = () => { x.beginPath(); SH.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath() };
   path(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 8; x.shadowOffsetX = 3; x.shadowOffsetY = 4; x.fillStyle = k.body || '#fff'; x.fill();
@@ -763,8 +763,8 @@ function shirt(cx, cy, k, num, sc) {
   path(); x.lineWidth = 2; x.strokeStyle = k.num || '#000'; x.stroke();
   if (num) {
     x.font = F(900, 30); x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'ltr';
-    x.lineJoin = 'round'; x.lineWidth = 6; x.strokeStyle = k.st ? '#fff' : (k.body || '#fff'); x.strokeText(num, 0, 7);
-    x.fillStyle = k.num || '#000'; x.fillText(num, 0, 7);
+    x.lineJoin = 'round'; x.lineWidth = 6; x.strokeStyle = k.st ? '#fff' : (k.body || '#fff'); x.strokeText(num, 0, ny);
+    x.fillStyle = k.num || '#000'; x.fillText(num, 0, ny);
   }
   x.restore(); x.textBaseline = 'alphabetic';
 }
@@ -796,9 +796,10 @@ function drawLineup() {
     } else if (!SQ) {
       step = Math.min(130, 392 / gaps); sc = step < 110 ? .86 : 1; fs0 = sc < 1 ? 27 : 31; a0 = Y0 + 50; h0 = Y1 - 80;
     } else {
-      // square, both teams: goalkeepers hug their goal lines, the two front lines meet at halfway with a gap
-      sc = n >= 5 ? .74 : .8; fs0 = n >= 5 ? 21 : 23;
-      const shT = 34 * sc, pB = 38 * sc + fs0 + 13;
+      // square, both teams: the name pill sits over the lower shirt so players can be bigger;
+      // goalkeepers hug their goal lines, the two front lines meet at halfway with a gap
+      sc = n >= 5 ? .9 : 1.05; fs0 = n >= 5 ? 25 : 29;
+      const shT = 34 * sc, pB = 18 * sc + fs0 + 13;
       a0 = Y0 + shT + 2; h0 = Y1 - pB;
       step = Math.min(115, (h0 - shT - a0 - pB - 8) / (2 * gaps));
     }
@@ -808,14 +809,15 @@ function drawLineup() {
       let xs = xsRow(k, r === n - 1 && r > 0); if (top) xs = xs.slice().reverse();
       xs.forEach(cx => {
         const p = T.players[i++] || {n: '', name: ''}, num = String(p.n || '').trim(), name = String(p.name || '').trim();
-        shirt(cx, cy, T.kit, num, sc);
-        if (num && num === String(T.captain || '').trim()) {
+        shirt(cx, cy, T.kit, num, sc, tight ? -1 : 7);
+        const capt = String(T.captain || '').trim();
+        if (capt && (num === capt || name === capt)) {
           const bx = cx + 48 * sc, by = cy - 4, br = tight ? 14 : 17;
           x.beginPath(); x.arc(bx, by, br, 0, Math.PI * 2); x.fillStyle = GOLD; x.fill(); x.lineWidth = 3; x.strokeStyle = NAVY; x.stroke();
           x.font = F(900, tight ? 18 : 22); text('C', bx, by + (tight ? 6.5 : 8), 'center', NAVY, 'ltr');
         }
         if (name) {
-          const fs = fit(name, 800, fs0, tight ? 200 : 220, tight ? 17 : 20), tw = x.measureText(name).width, py = cy + 38 * sc, ph = fs + 13;
+          const fs = fit(name, 800, fs0, tight ? 210 : 220, tight ? 18 : 20), tw = x.measureText(name).width, py = cy + (tight ? 18 : 38) * sc, ph = fs + 13;
           rr(cx - tw / 2 - 15, py, cx + tw / 2 + 15, py + ph, ph / 2); x.fillStyle = 'rgba(8,14,40,.92)'; x.fill();
           text(name, cx, py + ph / 2 + fs * .36, 'center', '#fff');
         }
