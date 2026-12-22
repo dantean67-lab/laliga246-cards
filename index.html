@@ -663,8 +663,13 @@ function drawPhoto() {
   } else {
     const ac = crest(aw.img, cs, cw), hw = hc ? hc.w : 0, aww = ac ? ac.w : 0;
     put(hc, W - 130 - hw, cy - (hc ? hc.h : 0) / 2); put(ac, 130, cy - (ac ? ac.h : 0) / 2);
-    fit(hm.name, 800, 30, 200, 18); text(hm.name, W - 130 - hw - 18, cy + 11, 'right', SOFT);
-    fit(aw.name, 800, 30, 200, 18); text(aw.name, 130 + aww + 18, cy + 11, 'left', SOFT);
+    // names keep a clear gap from the score (or from the centre text), whatever its width
+    let half = [0, 0], off = 95;
+    if (P.bar === 'center') { fit(P.center || '', 900, 40, 300, 22); half = [1, 1].map(() => x.measureText(P.center || '').width / 2); off = 0 }
+    else { x.font = F(900, SQ ? 88 : 96); half = [P.hs, P.as].map(v => x.measureText(String(v ?? '')).width / 2) }
+    const nR = W - 130 - hw - 18, nL = 130 + aww + 18;
+    fit(hm.name, 800, 30, Math.min(200, nR - (W / 2 + off + half[0]) - 24), 18); text(hm.name, nR, cy + 11, 'right', SOFT);
+    fit(aw.name, 800, 30, Math.min(200, (W / 2 - off - half[1]) - 24 - nL), 18); text(aw.name, nL, cy + 11, 'left', SOFT);
     if (P.bar === 'center') { fit(P.center || '', 900, 40, 300, 22, 'הטקסט באמצע הסרגל'); text(P.center || '', W / 2, cy + 14, 'center', GOLD) }
     else scores(P.hs, P.as, cy + (SQ ? 32 : 35), SQ ? 88 : 96, SQ ? 74 : 80, '#fff');
   }
