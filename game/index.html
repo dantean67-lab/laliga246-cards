@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מי השחקן? | לה ליגה 24/6</title>
+<meta name="description" content="15 שחקנים, תמונה שמתבהרת לאט. כמה מהר תזהו?">
+<meta name="theme-color" content="#0a1233">
+<meta property="og:type" content="website">
+<meta property="og:title" content="מי השחקן? המשחק של לה ליגה 24/6">
+<meta property="og:description" content="15 שחקנים, תמונה שמתבהרת לאט. כמה מהר תזהו?">
+<meta property="og:image" content="https://laliga246-game.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://laliga246-game.vercel.app/">
+<meta property="og:locale" content="he_IL">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="f/r700.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Rubik;font-weight:500;src:url(f/r500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Rubik;font-weight:700;src:url(f/r700.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Rubik;font-weight:900;src:url(f/r900.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--bg:#0a1233;--panel:#17224f;--line:#33427f;--ink:#fff;--soft:#c3cdf0;--gold:#f5c542;--ok:#1f9d63;--no:#d2413f}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:500 17px/1.6 Rubik,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:460px;min-height:100dvh;margin-inline:auto;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+[hidden]{display:none!important}
+button,.btn{font:700 18px/1.25 Rubik,Arial,sans-serif;color:inherit;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center}
+button:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.main{background:var(--gold);color:#0b1230;min-height:58px;font-size:21px;font-weight:900;width:100%;padding-inline:18px}
+.alt{background:var(--panel);min-height:52px;width:100%;padding-inline:18px}
+h1{font-weight:900;font-size:clamp(46px,14vw,62px);line-height:1.1}
+h2{font-weight:900;line-height:1.2}
+.brand{color:var(--gold);font-weight:700;font-size:16px}
+.stage{position:relative;width:min(100%,46dvh);min-width:240px;aspect-ratio:1;margin-inline:auto;border-radius:18px;overflow:hidden;background:var(--panel)}
+.stage canvas,.stage img.full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* start */
+#start{flex:1;display:flex;flex-direction:column;gap:16px}
+#start .stage{width:min(100%,42dvh)}
+#start p{color:var(--soft)}
+#start .main{margin-block-start:auto}
+#best{font-size:16px;color:var(--soft);text-align:center}
+/* game */
+#game{flex:1;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.top b{font-weight:900;color:var(--gold);font-size:20px;font-variant-numeric:tabular-nums}
+.track{height:6px;border-radius:3px;background:var(--panel);overflow:hidden}
+.track i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:right;border-radius:3px}
+.worth{position:absolute;inset-block-start:12px;inset-inline-start:12px;background:var(--bg);color:var(--gold);font-weight:900;font-size:22px;line-height:1;padding:9px 12px;border-radius:11px;font-variant-numeric:tabular-nums;z-index:2}
+.clubs{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:58px 14px 14px;align-content:center}
+.clubs.two{grid-template-columns:repeat(2,1fr);padding-inline:36px}
+.club{background:#f3f5fd;color:#0b1230;border-radius:13px;height:clamp(92px,14.5dvh,122px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:7px 4px;font-weight:700;font-size:14px;line-height:1.1;text-align:center}
+.club img{width:54%;height:60%;object-fit:contain}
+.club.wait{background:#22306a;color:#8f9dd3;font-size:28px;font-weight:900}
+.club.txt{font-size:16px;font-weight:900}
+.club.new{animation:pop .28s ease-out}
+.q{font-weight:900;font-size:21px;line-height:1.2;text-align:center;min-height:26px}
+.q.ok{color:#5fe0a0}.q.no{color:#ff9d9a}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ans button{background:var(--panel);min-height:60px;padding:8px 10px;border:2px solid var(--line)}
+.ans button.ok{background:var(--ok);border-color:var(--ok)}
+.ans button.no{background:var(--no);border-color:var(--no)}
+.ans button.off{opacity:.45}
+.ans button:disabled{cursor:default}
+.next{margin-block-start:auto}
+/* end */
+#end{flex:1;display:flex;flex-direction:column;gap:14px}
+#end .score{font-weight:900;font-size:clamp(64px,21vw,92px);line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+#end .of{color:var(--soft)}
+#end h2{font-size:30px}
+.cells{display:grid;grid-template-columns:repeat(15,1fr);gap:4px}
+.cells i{aspect-ratio:1;border-radius:4px;background:var(--no)}
+.cells i.a{background:var(--ok)}.cells i.b{background:var(--gold)}
+#miss{color:var(--soft);font-size:16px}
+#miss b{color:#fff;font-weight:700}
+#end .main{margin-block-start:auto}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (max-height:640px){main{padding-block:10px}#game{gap:8px}.stage{width:min(100%,41dvh)}.ans{gap:8px}.ans button{min-height:48px;font-size:16px;padding:4px 8px}.main{min-height:50px}.clubs{padding:50px 10px 8px;gap:7px}.club{height:min(82px,14dvh);font-size:12px;gap:3px;padding:4px 2px}.club.txt{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<section id="start">
+  <div class="brand">לה ליגה 24/6</div>
+  <h1>מי השחקן?</h1>
+  <div class="stage"><canvas id="demo" width="480" height="480" role="img" aria-label="תמונה מטושטשת של שחקן"></canvas></div>
+  <p>15 שחקנים. התמונה מתבהרת לאט, וככל שעונים מהר יותר מקבלים יותר נקודות. טעות שווה אפס.</p>
+  <button class="main" id="go">להתחיל לשחק</button>
+  <div id="best" hidden></div>
+</section>
+
+<section id="game" hidden>
+  <div class="top"><span id="num"></span><b id="sum">0</b></div>
+  <div class="track"><i id="time"></i></div>
+  <div class="stage"><div class="worth" id="worth">100</div><canvas id="cv" width="480" height="480" role="img" aria-label="מי בתמונה?"></canvas><img class="full" id="full" alt="" hidden><div class="clubs" id="clubs" hidden></div></div>
+  <div class="q" id="q" aria-live="polite"></div>
+  <div class="ans" id="ans"></div>
+  <button class="main next" id="next" hidden>לשחקן הבא</button>
+</section>
+
+<section id="end" hidden>
+  <div class="brand">מי השחקן? | לה ליגה 24/6</div>
+  <div><div class="score" id="fin"></div><div class="of">מתוך <bdi>1,500</bdi> נקודות</div></div>
+  <h2 id="rank"></h2>
+  <div class="cells" id="cells" aria-hidden="true"></div>
+  <p id="miss"></p>
+  <a class="btn main" id="share" target="_blank" rel="noopener">לשלוח את התוצאה לחברים</a>
+  <button class="alt" id="again">לשחק שוב</button>
+  <a class="btn alt" href="https://whatsapp.com/channel/0029Vb6BUM39xVJbDG2nGo1w" target="_blank" rel="noopener">להצטרף לערוץ לה ליגה 24/6</a>
+</section>
+</main>
+<script>
+const T={'sporting-cp':'ספורטינג','barcelona':'ברצלונה','real-madrid':'ריאל מדריד','inter':'אינטר','juventus':'יובנטוס','paris-saint-germain':"פ.ס.ז'",'manchester-united':"מנצ'סטר יונייטד",'santos':'סנטוס','ajax':'אייאקס','liverpool':'ליברפול','atletico-madrid':'אתלטיקו','real-sociedad':'סוסיאדד','lyon':'ליון','dinamo-zagreb':'דינמו זאגרב','tottenham':'טוטנהאם','milan':'מילאן','bayern-munchen':'באיירן','bayer-leverkusen':'לברקוזן','sevilla':'סביליה','borussia-dortmund':'דורטמונד','gremio':'גרמיו','psv':'פ.ס.וו','cruzeiro':'קרוזיירו','chelsea':"צ'לסי",'mallorca':'מיורקה','benfica':'בנפיקה','arsenal':'ארסנל','as-monaco':'מונאקו','como-1907':'קומו','southampton':"סאות'המפטון",'lille':'ליל','fc-porto':'פורטו','valencia':'ולנסיה','es-real-zaragoza':'סרגוסה','sporting-gijon':'חיחון'};
+// p: photo (m = the clearest level before the answer), c: clubs in order ("=" is a club without a crest)
+const Q=[
+{p:'mbappe',a:'קיליאן אמבפה',o:['ויניסיוס','רודריגו','אורליאן צ\'ואמני','אדוארדו קמאווינגה']},
+{p:'bellingham',a:"ג'וד בלינגהאם",o:['אורליאן צ\'ואמני','רודריגו','אדוארדו קמאווינגה','קיליאן אמבפה']},
+{p:'guler',a:'ארדה גולר',o:['פדה ואלוורדה','ברנרדו סילבה','רודריגו',"ג'וד בלינגהאם"]},
+{p:'raphinha',a:'רפיניה',o:['לאמין ימאל',"ז'ול קונדה",'אלחנדרו באלדה','דני אולמו']},
+{p:'pedri',a:'פדרי',o:['גאבי','דני אולמו','פרמין לופס','פרנקי דה יונג']},
+{p:'valverde',a:'פדה ואלוורדה',o:['ארדה גולר','ברנרדו סילבה','דין האוסן','אלברו קאררס']},
+{p:'nico',a:'ניקו וויליאמס',o:['איניאקי וויליאמס','לאמין ימאל','אויאן סנסט','אלחנדרו באלדה']},
+{p:'joan',a:"ז'ואן גרסיה",o:["שצ'סני",'אונאי סימון','יאן אובלק','טיבו קורטואה']},
+{p:'kangin',m:20,a:'לי קאנג־אין',o:['חוליאן אלברס','אלכס באינה','קוקה','אלכסנדר סורלות']},
+{p:'bernardo',a:'ברנרדו סילבה',o:['ארדה גולר','פדה ואלוורדה','דין האוסן','אלברו קאררס']},
+{c:['barcelona','paris-saint-germain','=אינטר מיאמי'],a:'ליונל מסי',o:['ניימאר','לואיס סוארס','אנדרס אינייסטה','אנחל די מריה']},
+{c:['sporting-cp','manchester-united','real-madrid','juventus','manchester-united','=אל־נאסר'],a:'כריסטיאנו רונאלדו',o:['לואיס פיגו','נאני','אנחל די מריה','גארת\' בייל']},
+{c:['santos','barcelona','paris-saint-germain','=אל־הילאל','santos'],a:'ניימאר',o:['רונאלדיניו','רוביניו','ליונל מסי','רפיניה']},
+{c:['ajax','liverpool','barcelona','atletico-madrid','=אינטר מיאמי'],a:'לואיס סוארס',o:['זלאטן איברהימוביץ\'','פרננדו טורס','אדינסון קבאני','דויד וייה']},
+{c:['real-sociedad','atletico-madrid','barcelona','atletico-madrid'],a:'אנטואן גריזמן',o:["צ'אבי אלונסו",'דויד וייה','לואיס סוארס','עוסמאן דמבלה']},
+{c:['lyon','real-madrid','=אל־איתיחאד'],a:'קארים בנזמה',o:['כריסטיאנו רונאלדו','רפאל וראן','קיליאן אמבפה','אנטואן גריזמן']},
+{c:['dinamo-zagreb','tottenham','real-madrid','milan'],a:"לוקה מודריץ'",o:["גארת' בייל",'מתאו קובאצ\'יץ\'','איבן ראקיטיץ\'','טוני קרוס']},
+{c:['bayern-munchen','bayer-leverkusen','bayern-munchen','real-madrid'],a:'טוני קרוס',o:["צ'אבי אלונסו",'דויד אלאבה','סמי קדירה','מסוט אוזיל']},
+{c:['sevilla','real-madrid','paris-saint-germain','sevilla','=מונטריי'],a:'סרחיו ראמוס',o:['חסוס נאבאס','איסקו','איבן ראקיטיץ\'','קיילור נבאס']},
+{c:['borussia-dortmund','bayern-munchen','barcelona'],a:'רוברט לבנדובסקי',o:['עוסמאן דמבלה','מאטס הומלס','מריו גצה','פייר־אמריק אובמיאנג']},
+{c:['gremio','paris-saint-germain','barcelona','milan'],a:'רונאלדיניו',o:['ניימאר','ריבאלדו','קאקה','רוביניו']},
+{c:['cruzeiro','psv','barcelona','inter','real-madrid','milan'],a:'רונאלדו הברזילאי',o:['רונאלדיניו','ריבאלדו','רוביניו','קאקה']},
+{c:['manchester-united','real-madrid','=לוס אנג\'לס גלאקסי','milan','paris-saint-germain'],a:'דייוויד בקהאם',o:['כריסטיאנו רונאלדו','אנחל די מריה','רוד ואן ניסטלרוי','מייקל אוון']},
+{c:['atletico-madrid','liverpool','chelsea','milan','atletico-madrid'],a:'פרננדו טורס',o:['דייגו קוסטה','לואיס סוארס','אלברו מוראטה','דויד וייה']},
+{c:['sporting-gijon','es-real-zaragoza','valencia','barcelona','atletico-madrid'],a:'דויד וייה',o:['פרננדו טורס','ראול','חואקין','אלברו מוראטה']},
+{c:['sporting-cp','barcelona','real-madrid','inter'],a:'לואיס פיגו',o:['כריסטיאנו רונאלדו','דקו','רונאלדו הברזילאי','נאני']},
+{c:['real-sociedad','liverpool','real-madrid','bayern-munchen'],a:"צ'אבי אלונסו",o:['אנטואן גריזמן','טוני קרוס','אלברו ארבלואה','מיקל ארטטה']},
+{c:['mallorca','barcelona','inter','chelsea'],a:'סמואל אטו',o:['מארקו אסנסיו','דידייה דרוגבה','תיירי הנרי','זלאטן איברהימוביץ\'']},
+{c:['ajax','juventus','inter','barcelona','milan','paris-saint-germain'],a:"זלאטן איברהימוביץ'",o:['לואיס סוארס','אדגר דאבידס','פטריק קלייברט','ססק פברגאס']},
+{c:['benfica','real-madrid','manchester-united','paris-saint-germain','juventus','benfica'],a:'אנחל די מריה',o:['כריסטיאנו רונאלדו','לואיס פיגו','פאביו קואנטראו','נאני']},
+{c:['arsenal','barcelona','chelsea','as-monaco','como-1907'],a:'ססק פברגאס',o:['תיירי הנרי','אלכסיס סאנצ\'ס','פדרו','סמואל אטו']},
+{c:['southampton','tottenham','real-madrid','=לוס אנג\'לס FC'],a:"גארת' בייל",o:["לוקה מודריץ'",'אדן הזאר','דייוויד בקהאם','מייקל אוון']},
+{c:['lille','chelsea','real-madrid'],a:'אדן הזאר',o:['טיבו קורטואה','קארים בנזמה','אלברו מוראטה','קיליאן אמבפה']},
+{c:['=גנק','atletico-madrid','chelsea','real-madrid'],a:'טיבו קורטואה',o:['אדן הזאר','יאן אובלק','קיילור נבאס','אלברו מוראטה']},
+{c:['as-monaco','juventus','arsenal','barcelona'],a:'תיירי הנרי',o:['ססק פברגאס','זלאטן איברהימוביץ\'','פטריק ויירה','דויד טרזגה']},
+{c:['=בורדו','juventus','real-madrid'],a:'זינדין זידאן',o:['לואיס פיגו','כריסטיאנו רונאלדו','קארים בנזמה','רפאל וראן']}
+];
+const N=15,PHOTOS=7,LV=[6,9,12,16,22,32],STEP=2600,URL_='https://laliga246-game.vercel.app';
+const $=i=>document.getElementById(i),shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=n=>n.toLocaleString('en-US'),imgs={};
+const load=s=>imgs[s]||(imgs[s]=new Promise(r=>{const m=new Image;m.onload=()=>r(m);m.onerror=()=>r(null);m.src=s}));
+const src=q=>q.p?['p/'+q.p+'.jpg']:q.c.filter(x=>x[0]!='=').map(x=>'c/'+x+'.webp');
+// averages the picture down by halves, so the blocks are true averages on every phone
+function mosaic(cv,im,n){let c=document.createElement('canvas'),s=n;while(s*2<=512)s*=2;c.width=c.height=s;let g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,0,0,s,s);
+  while(s>n){const d=document.createElement('canvas');s/=2;d.width=d.height=s;const h=d.getContext('2d');h.imageSmoothingEnabled=true;h.drawImage(c,0,0,s,s);c=d}
+  const x=cv.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(c,0,0,cv.width,cv.height)}
+let R=[],I=0,S=0,res=[],stage=0,steps=1,t0=0,raf=0,done=true;
+const worth=s=>steps<2?100:Math.round((100-75*s/(steps-1))/5)*5;
+const show=id=>{for(const x of['start','game','end'])$(x).hidden=x!=id;scrollTo(0,0)};
+let last=[];
+function begin(){const fresh=a=>{const n=a.filter(q=>!last.includes(q.a));return[...shuf(n),...shuf(a.filter(q=>last.includes(q.a)))]};
+  R=shuf([...fresh(Q.filter(q=>q.p)).slice(0,PHOTOS),...fresh(Q.filter(q=>q.c)).slice(0,N-PHOTOS)]);last=R.map(q=>q.a);I=S=0;res=[];clearInterval(demo);show('game');ask()}
+async function ask(){const q=R[I];done=true;stage=-1;$('num').textContent=`שחקן ${I+1} מתוך ${N}`;$('sum').textContent=fmt(S);$('next').hidden=true;$('full').hidden=true;$('q').className='q';$('q').textContent=q.p?'מי בתמונה?':'של מי הקבוצות האלה?';
+  $('cv').hidden=!q.p;$('clubs').hidden=!q.c;$('ans').innerHTML='';$('worth').hidden=false;$('worth').textContent=100;$('time').style.transform='scaleX(1)';
+  if(q.p)$('cv').getContext('2d').clearRect(0,0,480,480);else{$('clubs').className='clubs'+(q.c.length==4?' two':'');$('clubs').innerHTML=q.c.map(()=>'<div class="club wait">?</div>').join('')}
+  const pics=await Promise.all(src(q).map(load));if(R[I]!=q)return;q.im=pics[0];if(R[I+1])src(R[I+1]).forEach(load);
+  q.lv=q.p?LV.filter(n=>n<=(q.m||99)):q.c;steps=q.lv.length;
+  for(const n of shuf([q.a,...shuf(q.o).slice(0,3)])){const b=document.createElement('button');b.textContent=n;b.onclick=()=>pick(b,n);$('ans').append(b)}
+  done=false;t0=performance.now();tick()}
+function draw(q,s){if(q.p){if(q.im)mosaic($('cv'),q.im,q.lv[s])}else{const x=q.c[s],d=$('clubs').children[s];d.className='club new'+(x[0]=='='?' txt':'');d.textContent='';if(x[0]!='='){const m=new Image;m.src='c/'+x+'.webp';m.alt='';d.append(m,T[x])}else d.textContent=x.slice(1)}}
+function tick(){if(done)return;const q=R[I],e=performance.now()-t0,s=Math.min(steps-1,e/STEP|0);while(stage<s){stage++;draw(q,stage)}$('worth').textContent=worth(stage);
+  $('time').style.transform=`scaleX(${Math.max(0,1-e/(STEP*steps))})`;raf=requestAnimationFrame(tick)}
+function pick(b,n){if(done)return;done=true;cancelAnimationFrame(raf);const q=R[I],ok=n==q.a,pt=ok?worth(stage):0;S+=pt;res.push(pt);
+  for(const x of $('ans').children){x.disabled=true;x.className=x.textContent==q.a?'ok':x==b?'no':'off'}
+  while(stage<steps-1&&q.c){stage++;draw(q,stage)}if(q.p){$('full').src='p/'+q.p+'.jpg';$('full').alt=q.a;$('full').hidden=false}
+  $('worth').hidden=true;$('sum').textContent=fmt(S);$('q').className='q '+(ok?'ok':'no');$('q').textContent=ok?`נכון! ${pt} נקודות`:`זה ${q.a}`;
+  $('next').textContent=I+1<N?'לשחקן הבא':'לתוצאה שלי';$('next').hidden=false;$('next').focus({preventScroll:true})}
+function finish(){show('end');const r=S>=1200?'אלוף הליגה':S>=950?'מקום בליגת האלופות':S>=700?'מקום בליגה האירופית':S>=400?'אמצע הטבלה':'נלחם על ההישארות';
+  $('fin').textContent=fmt(S);$('rank').textContent=r;$('cells').innerHTML=res.map(p=>`<i class="${p>=70?'a':p?'b':''}"></i>`).join('');
+  const ms=R.filter((q,i)=>!res[i]).map(q=>q.a);$('miss').textContent='';if(ms.length){const b=document.createElement('b');b.textContent=ms.join(', ');$('miss').append('פספסת את: ',b)}else $('miss').textContent='לא פספסת אף אחד. מושלם!';
+  const g=res.map(p=>p>=70?'🟩':p?'🟨':'🟥'),t=`🎮 מי השחקן? לה ליגה 24/6\n\nעשיתי ${fmt(S)} נקודות: ${r}\n${g.slice(0,8).join('')}\n${g.slice(8).join('')}\n\nתנסו לעבור אותי 👇\n${URL_}`;
+  $('share').href='https://wa.me/?text='+encodeURIComponent(t);
+  try{if(S>+(localStorage.best||0))localStorage.best=S}catch(e){}}
+$('go').onclick=begin;$('again').onclick=begin;$('next').onclick=()=>{I++;I<N?ask():finish()};
+try{if(+localStorage.best){$('best').textContent=`השיא שלך: ${fmt(+localStorage.best)}`;$('best').hidden=false}}catch(e){}
+// start screen: a picture that gets clearer, but never clear enough
+let demo=0,di=0;const dn=shuf(Q.filter(q=>q.p));async function dstep(){const im=await load('p/'+dn[(di/4|0)%dn.length].p+'.jpg');if(im)mosaic($('demo'),im,[7,10,13,17][di%4]);di++}
+dstep();if(!matchMedia('(prefers-reduced-motion:reduce)').matches)demo=setInterval(dstep,1300);
+</script>
+</body>
+</html>
