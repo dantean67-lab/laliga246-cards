@@ -129,7 +129,7 @@ const STYLE = `You write for "לה ליגה 24/6", a Hebrew WhatsApp channel abo
 Hebrew style rules (follow every one):
 - Simple, short, lively Hebrew. Neutral tone, never a fan of any club.
 - Club names in full and spelled exactly so: ברצלונה, ריאל מדריד, אתלטיקו מדריד, אתלטיק בילבאו, ריאל סוסיאדד, ריאל בטיס, סביליה, ולנסיה, ויאריאל, סלטה ויגו, אספניול, חירונה, אוסאסונה, מיורקה, ראיו וייקאנו, אלאבס, חטאפה, לבאנטה, אלצ'ה, ריאל אוביידו, מאלגה, ריאל סרגוסה, לגאנס, אלמריה, גרנדה, קאדיס, לאס פלמאס, ריאל ויאדוליד, ספורטינג חיחון, דפורטיבו לה קורוניה, רסינג סנטנדר.
-- Agreed player spellings: למין ימאל, רפיניה, לבנדובסקי, פדרי, גאבי, פרנקי דה יונג, פאו קובארסי, פרמין לופס, פראן טורס, דני אולמו, ז'ול קונדה, אלחנדרו באלדה, ז'ואאו קנסלו, מרקוס רשפורד, חואן גרסיה, פליק, קיליאן אמבפה, ויניסיוס, ג'וד בלינגהאם, פדה ואלוורדה, ארדה גולר, רודריגו, אנטוניו רודיגר, טיבו קורטואה, ז'וליאן אלברס, גריזמן, סימאונה, גרימלדו, קאנג־אין לי, דויד האנצקו, מרקוס יורנטה, קוטי רומרו, ג'ונתן דייוויד, קוקורייה, מארק רוקה, קרלוס אספי.
+- Agreed player spellings: לאמין ימאל, ראפיניה, לבנדובסקי, פדרי, גאבי, פרנקי דה יונג, פאו קובארסי, פרמין לופס, פראן טורס, דני אולמו, ז'ול קונדה, אלחנדרו באלדה, ז'ואאו קנסלו, מרקוס רשפורד, ז'ואן גרסיה, פליק, קיליאן אמבפה, ויניסיוס, ג'וד בלינגהאם, פדה ואלוורדה, ארדה גולר, רודריגו, אנטוניו רודיגר, טיבו קורטואה, ז'וליאן אלברס, גריזמן, סימאונה, גרימלדו, קאנג־אין לי, דויד האנצקו, מרקוס יורנטה, קוטי רומרו, ג'ונתן דייוויד, קוקורייה, מארק רוקה, קרלוס אספי.
 - Natural Israeli sports Hebrew. For missing players say "בחוץ", "לא ישחקו", "נעדרים" (never "תיפטר"). For a goal: "כובש", "מבקיע", "בישול של".
 - Minutes in words: "בדקה 15", never 15'. Mention an assist only when you know who gave it. Two goals = "צמד" (never x2), three = "שלושער".
 - Scores: "ברצלונה 2 – 1 ריאל מדריד" (team, its goals, en dash, other goals, other team). Never 2:1. The score line ALWAYS puts the HOME team first (סלטה ויגו 0 – 2 אתלטיקו מדריד when Celta played at home). Never put a bare score like 2–0 inside a sentence or a headline: a score appears only as that full score line. Say a win in words: *ניצחון לאתלטיקו מדריד בוויגו*.
@@ -146,7 +146,7 @@ const EXAMPLES = `Example posts in the channel's style (copy the shape and tone,
 
 ⚽ *גול לברצלונה!*
 
-🎯 פרמין לופס כובש בדקה 15, אחרי בישול של רפיניה.
+🎯 פרמין לופס כובש בדקה 15, אחרי בישול של ראפיניה.
 
 📊 מאלגה 0 – 1 ברצלונה
 
@@ -160,7 +160,7 @@ ${LINK}
 
 ברצלונה פותחת הערב את הדרך בגביע המלך מול ריאל סרגוסה, ומגיעה עם כמה חסרים:
 
-❌ למין ימאל
+❌ לאמין ימאל
 ❌ פדרי
 ❌ פרנקי דה יונג
 
@@ -237,7 +237,7 @@ Write every name in Hebrew letters only: no Arabic and no Latin letters (Pol Fer
 "hs" and "as" come ONLY from the match header: hs = right_score (home), as = left_score (away). Ignore other numbers (event scores, dates, stats). In "events", column "right" = the home team, "left" = the away team: use it to put each scorer in the right team.
 Clubs you do not know (lower divisions, foreign clubs) keep their name exactly as read: never turn them into a La Liga club that shares a word (ראוס דפורטיבו / Reus Deportiu is Reus, NOT דפורטיבו לה קורוניה).
 If the screen shows a competition other than La Liga (גביע המלך, ליגת האלופות, הליגה האירופית, ליגת הקונפרנס), name it in the post. When the post says how many players are missing, count the names you listed. Use only facts that appear in the input; leave unknown fields empty. The "post" follows the channel style and the example posts exactly; goals are listed in time order.
-OCR repair: the screenshot text was read by OCR and Hebrew letters are often misread (ל/ו/ן, ה/ח/ת, ר/ד, ס/ם, י/ו). ALWAYS repair names: for each player, think who wears that shirt number at that club this season; if the OCR letters look like a garbled version of his name, write his standard Hebrew name. Examples: Barcelona 10 "לקיני איאקאל" = למין ימאל; Barcelona 8 "פדרו" = פדרי; Real Madrid 1 "קורואבה" = קורטואה; Real Madrid 22 "וודריגו" = רודיגר; Real Madrid 8 "וולארדה" = ואלוורדה; Real Madrid 6 "קמביווארה" = קמאבינגה; "מלגאה" = מאלגה. Repair a name ONLY into a player of THAT club who wears THAT shirt number; never into a coach, a player of another club or a famous name that merely looks similar (Barcelona 12 "צ'אבי אספס" must NOT become צ'אבי אלונסו, who is a coach and not a Barcelona player). Event lists (goals, cards) show no shirt numbers: there, repair a name when the letters are a near-miss of a well-known player of THAT club (Atlético "דידי הנקו" = דויד האנצקו and "בנואנן דייויד" = ג'ונתן דייוויד, because ו/י and ג'/ב are easily confused). If you do not know who wears that number now (new or young players), keep the name exactly as read and add a doubt like "לבדוק את האיות של צ'אבי אספס". Fix obvious typos in ordinary words too. Do not list names you repaired confidently. Every "doubts" item is a short, clear Hebrew sentence.
+OCR repair: the screenshot text was read by OCR and Hebrew letters are often misread (ל/ו/ן, ה/ח/ת, ר/ד, ס/ם, י/ו). ALWAYS repair names: for each player, think who wears that shirt number at that club this season; if the OCR letters look like a garbled version of his name, write his standard Hebrew name. Examples: Barcelona 10 "לקיני איאקאל" = לאמין ימאל; Barcelona 8 "פדרו" = פדרי; Real Madrid 1 "קורואבה" = קורטואה; Real Madrid 22 "וודריגו" = רודיגר; Real Madrid 8 "וולארדה" = ואלוורדה; Real Madrid 6 "קמביווארה" = קמאבינגה; "מלגאה" = מאלגה. Repair a name ONLY into a player of THAT club who wears THAT shirt number; never into a coach, a player of another club or a famous name that merely looks similar (Barcelona 12 "צ'אבי אספס" must NOT become צ'אבי אלונסו, who is a coach and not a Barcelona player). Event lists (goals, cards) show no shirt numbers: there, repair a name when the letters are a near-miss of a well-known player of THAT club (Atlético "דידי הנקו" = דויד האנצקו and "בנואנן דייויד" = ג'ונתן דייוויד, because ו/י and ג'/ב are easily confused). If you do not know who wears that number now (new or young players), keep the name exactly as read and add a doubt like "לבדוק את האיות של צ'אבי אספס". Fix obvious typos in ordinary words too. Do not list names you repaired confidently. Every "doubts" item is a short, clear Hebrew sentence.
 "titles", "title" and "news.title" are short card headlines built ONLY from the facts (never invent VAR decisions, records or drama). They never contain a score or goal numbers: the card already shows the score big.`
 
 const TASKS = {
@@ -287,13 +287,13 @@ function homeFirst(t, o) {
   }).join('\n');
 }
 // Players the channel writes about most, in the channel's spelling. A name the reader garbled slightly is repaired to these.
-const ROSTER = ['ז\'ואן גרסיה','קונדה','קובארסי','אריק גרסיה','ג\'רארד מרטין','באלדה','פדרי','דה יונג','גאבי','אולמו','פרמין','ימאל','רפיניה','ראפיניה','לבנדובסקי','ראשפורד','קנסלו','גורדון','רודרי','אדיימי','בארדגי','אספרט','כריסטנסן','פראן טורס','קסאדו','שצ\'סני',
+const ROSTER = ['ז\'ואן גרסיה','קונדה','קובארסי','אריק גרסיה','ג\'רארד מרטין','באלדה','פדרי','דה יונג','גאבי','אולמו','פרמין','ימאל','ראפיניה','לבנדובסקי','ראשפורד','קנסלו','גורדון','רודרי','אדיימי','בארדגי','אספרט','כריסטנסן','פראן טורס','קסאדו','שצ\'סני',
   'קורטואה','קונאטה','קוקורייה','בלינגהאם','ואלוורדה','אמבפה','ויניסיוס','צ\'ואמני','קמאבינגה','גולר','אנדריק','ברהים','אספי','דיומנדה','הויסן','אסנסיו','רודריגו','רודיגר','קרבחאל','מנדי','אלאבה','טרנט','לונין',
   'אובלאק','יורנטה','רומרו','האנצקו','גרימלדו','ג\'וליאנו','קרדוזו','קוקה','בארייוס','ארנאו אורטיס','דייוויד','אלברס','באנה','סורלות\'','לוקמן','גלאגר','לה נורמן','חימנס','מולינה',
   'אויארסבאל','ברנגר','סנסט','ויליאמס','גוריס','איסי פאלאסון','דה פרוטוס','אוסקארסון','מוריקי','מיקאוטדזה','ז\'ראר מורנו','פרפאן','אספס','בוריה איגלסיאס','אורוס','בודימיר','מאיורל','ארמבורו'];
 // Full names as 365 writes them -> the channel's spelling (also matched loosely).
 const FULL = [['דויד הנקו', 'דויד האנצקו'], ['דויד האנצקו', 'דויד האנצקו'], ['כריסטיאן רומרו', 'קוטי רומרו'], ['מרקוס יורנטה', 'מרקוס יורנטה'], ["ג'ונאתן דייויד", "ג'ונתן דייוויד"], ["ג'ונתן דייוויד", "ג'ונתן דייוויד"],
-  ['ג\'וליאנו סימאונה', 'ג\'וליאנו סימאונה'], ['קאנג אין לי', 'קאנג־אין לי'], ['למין ימאל', 'למין ימאל'], ['פרמין לופס', 'פרמין לופס'], ['פאו קובארסי', 'פאו קובארסי'], ['ז\'ול קונדה', 'ז\'ול קונדה'], ['פרנקי דה יונג', 'פרנקי דה יונג'],
+  ['ג\'וליאנו סימאונה', 'ג\'וליאנו סימאונה'], ['קאנג אין לי', 'קאנג־אין לי'], ['למין ימאל', 'לאמין ימאל'], ['לאמין ימאל', 'לאמין ימאל'], ['פרמין לופס', 'פרמין לופס'], ['פאו קובארסי', 'פאו קובארסי'], ['ז\'ול קונדה', 'ז\'ול קונדה'], ['פרנקי דה יונג', 'פרנקי דה יונג'],
   ['קיליאן אמבפה', 'קיליאן אמבפה'], ['ויניסיוס ג\'וניור', 'ויניסיוס'], ['ג\'וד בלינגהאם', 'ג\'וד בלינגהאם'], ['פדה ואלוורדה', 'פדה ואלוורדה'], ['טיבו קורטואה', 'טיבו קורטואה'], ['אורליאן צ\'ואמני', 'אורליאן צ\'ואמני'], ['דין הויסן', 'דין הויסן']];
 function fixName(n) {
   const t = String(n || '').trim(); if (!t || ROSTER.includes(t)) return t;
